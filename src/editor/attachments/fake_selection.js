@@ -3,6 +3,7 @@ import { $getNodeByKey, $isDecoratorNode } from "lexical"
 import { createElement } from "../../helpers/html_helper"
 import { $selectedLabelledDecoratorNode } from "../../helpers/lexical_helper"
 import { ListenerBin } from "../../helpers/listener_helper"
+import { nativeAttachmentLabelText } from "../../nodes/custom_action_text_attachment_node"
 
 // Lexical clears the DOM range on NodeSelection, leaving screen readers in focus
 // mode to read stray adjacent characters unless we provide a labelled range.
@@ -40,7 +41,8 @@ export class AttachmentFakeSelection {
       if (attachmentElement
         && $isDecoratorNode(node)
         && node.isKeyboardSelectable()
-        && typeof node.label === "string") {
+        && typeof node.label === "string"
+        && !nativeAttachmentLabelText(attachmentElement)) {
         this.#prepareSelectionLabel(attachmentElement)
       }
     }
@@ -65,16 +67,11 @@ export class AttachmentFakeSelection {
     const attachmentElement = selectedAttachment && this.#editor.getElementByKey(selectedAttachment.key)
     const previousLabelElement = this.#activeLabelElement
 
+    this.#activeLabelElement = null
     if (attachmentElement) {
-      this.#activeLabelElement = this.#prepareSelectionLabel(attachmentElement)
-      const labelText = selectedAttachment.label || "Attachment"
-      if (this.#activeLabelElement.firstChild.data !== labelText) {
-        this.#activeLabelElement.firstChild.data = labelText
-      }
-      this.#activeLabelElement.ariaHidden = "false"
-      this.#parkNativeSelection()
-    } else {
-      this.#activeLabelElement = null
+      const textNode = nativeAttachmentLabelText(attachmentElement)
+        || this.#activateSelectionLabel(attachmentElement, selectedAttachment.label)
+      this.#parkNativeSelection(textNode)
     }
 
     if (previousLabelElement && previousLabelElement !== this.#activeLabelElement) {
@@ -83,16 +80,24 @@ export class AttachmentFakeSelection {
     }
   }
 
-  #parkNativeSelection() {
-    const textNode = this.#activeLabelElement.firstChild
-    if (textNode && this.#isEditorFocused && !this.#isSelectionParked) {
-      const range = document.createRange()
-      range.setStart(textNode, 0)
-      range.setEnd(textNode, textNode.length)
+  #activateSelectionLabel(attachmentElement, label) {
+    const labelElement = this.#prepareSelectionLabel(attachmentElement)
+    const textNode = labelElement.firstChild
+    const text = label || "Attachment"
+    if (textNode.data !== text) {
+      textNode.data = text
+    }
+    if (labelElement.ariaHidden !== "false") {
+      labelElement.ariaHidden = "false"
+    }
+    this.#activeLabelElement = labelElement
+    return textNode
+  }
 
-      const selection = window.getSelection()
-      selection.removeAllRanges()
-      selection.addRange(range)
+  #parkNativeSelection(textNode) {
+    const selection = window.getSelection()
+    if (selection && this.#isEditorFocused && !selectionCoversTextNode(selection, textNode)) {
+      selection.setBaseAndExtent(textNode, 0, textNode, textNode.length)
     }
   }
 
@@ -101,17 +106,11 @@ export class AttachmentFakeSelection {
     const root = this.#editor.getRootElement()
     return root != null && document.activeElement === root
   }
+}
 
-  get #isSelectionParked() {
-    const selection = window.getSelection()
-    if (selection?.rangeCount === 1) {
-      const textNode = this.#activeLabelElement.firstChild
-      return selection.anchorNode === textNode
-        && selection.focusNode === textNode
-        && selection.anchorOffset === 0
-        && selection.focusOffset === textNode.length
-    } else {
-      return false
-    }
-  }
+function selectionCoversTextNode(selection, textNode) {
+  return selection.anchorNode === textNode
+    && selection.focusNode === textNode
+    && selection.anchorOffset === 0
+    && selection.focusOffset === textNode.length
 }

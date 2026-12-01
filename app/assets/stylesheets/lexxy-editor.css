@@ -1211,6 +1211,21 @@ action-text-attachment[content-type^="application/vnd.actiontext"] {
 }
 
 
+/* Keep the attachment's own highlight when its visible name is the native selection. */
+:where(.lexxy-editor__content .node--selected) [data-lexxy-selection-label] {
+  -webkit-user-select: text;
+
+  @supports (user-select: text) {
+    user-select: text;
+  }
+
+  /* eslint-disable-next-line css/use-baseline */
+  &::selection {
+    background: transparent;
+    color: currentColor;
+  }
+}
+
 /* Screen readers need the caption field outside the editor's textbox. */
 :where(.lexxy-caption-editor) {
   position: absolute;

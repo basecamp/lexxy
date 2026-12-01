@@ -1,7 +1,7 @@
 import { test } from "../../test_helper.js"
 import { expect } from "@playwright/test"
 
-test("keeps surrounding accessible text stable while selecting a mention", async ({ page, editor, browserName }) => {
+test("keeps the mention and surrounding accessible text stable during selection", async ({ page, editor, browserName }) => {
   test.skip(browserName !== "chromium", "Chromium accessibility events are inspected through CDP")
 
   const accessibility = await page.context().newCDPSession(page)
@@ -30,15 +30,16 @@ test("keeps surrounding accessible text stable while selecting a mention", async
   await editor.placeCaretInside("Before ", 7)
   await editor.flush()
 
-  const surroundingTextNodeIds = async () => {
+  const accessibleText = async () => {
     const { nodes } = await accessibility.send("Accessibility.getFullAXTree")
     return nodes
-      .filter(node => node.role.value === "InlineTextBox" && node.name?.value === "Surrounding content")
-      .map(node => node.nodeId)
+      .filter(({ role, name }) => (role.value === "InlineTextBox" && name?.value === "Surrounding content")
+        || (role.value === "StaticText" && name?.value === "Zacharias"))
+      .map(node => [ node.name.value, node.nodeId ])
   }
   const originalValue = await editor.value()
-  const originalNodeIds = await surroundingTextNodeIds()
-  expect(originalNodeIds).toHaveLength(1)
+  const originalText = await accessibleText()
+  expect(originalText.map(([ name ]) => name)).toEqual([ "Surrounding content", "Zacharias" ])
 
   const navigation = [
     [ "ArrowRight", "Zacharias" ],
@@ -49,7 +50,7 @@ test("keeps surrounding accessible text stable while selecting a mention", async
   for (const [ key, selectedText ] of navigation) {
     await editor.send(key)
     expect(await page.evaluate(() => getSelection().toString())).toBe(selectedText)
-    expect(await surroundingTextNodeIds()).toEqual(originalNodeIds)
+    expect(await accessibleText()).toEqual(originalText)
     expect(await editor.value()).toBe(originalValue)
   }
 })

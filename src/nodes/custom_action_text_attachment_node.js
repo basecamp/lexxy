@@ -5,6 +5,8 @@ import EditorSanitizer from "../editor/sanitizer"
 import { createElement, extractPlainTextFromHtml } from "../helpers/html_helper"
 import { parseAttachmentContent } from "../helpers/storage_helper"
 
+const nativeLabelTextNodes = new WeakMap()
+
 export class CustomActionTextAttachmentNode extends DecoratorNode {
   static getType() {
     return "custom_action_text_attachment"
@@ -91,6 +93,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     this.#markImagesAsDecorative(figure)
     this.#tagLabelImage(figure)
     this.#tagLabelMirrors(figure)
+    markSelectableLabel(figure, this.label)
 
     return figure
   }
@@ -210,6 +213,28 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
 
 export function $isCustomActionTextAttachmentNode(node) {
   return node instanceof CustomActionTextAttachmentNode
+}
+
+// A plain, visible label can serve as the native selection without exposing a
+// second copy of the name or temporarily changing the avatar's alternative text.
+function markSelectableLabel(attachment, label) {
+  const avatar = attachment.querySelector("[data-lexxy-label-image]")
+  const mirrors = attachment.querySelectorAll("[data-lexxy-label-mirror]")
+
+  if (!avatar?.alt && mirrors.length === 1) {
+    const [ mirror ] = mirrors
+    const text = mirror.firstChild
+    if (text?.nodeType === Node.TEXT_NODE && text.data === label &&
+        mirror.childNodes.length === 1 && !mirror.closest("[aria-hidden='true'], [hidden], [inert]")) {
+      mirror.setAttribute("data-lexxy-selection-label", "")
+      nativeLabelTextNodes.set(attachment, text)
+    }
+  }
+}
+
+export function nativeAttachmentLabelText(attachment) {
+  const text = nativeLabelTextNodes.get(attachment)
+  if (text && attachment.contains(text)) return text
 }
 
 // Lexical collapses whitespace on import the way browsers do, but treats an inline
