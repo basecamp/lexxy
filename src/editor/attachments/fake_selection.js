@@ -3,7 +3,7 @@ import { $getNodeByKey, $isDecoratorNode } from "lexical"
 import { createElement } from "../../helpers/html_helper"
 import { $selectedLabelledDecoratorNode } from "../../helpers/lexical_helper"
 import { ListenerBin } from "../../helpers/listener_helper"
-import { nativeAttachmentLabelText } from "../../nodes/custom_action_text_attachment_node"
+import { nativeAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
 
 // Lexical clears the DOM range on NodeSelection, leaving screen readers in focus
 // mode to read stray adjacent characters unless we provide a labelled range.
@@ -42,7 +42,7 @@ export class AttachmentFakeSelection {
         && $isDecoratorNode(node)
         && node.isKeyboardSelectable()
         && typeof node.label === "string"
-        && !nativeAttachmentLabelText(attachmentElement)) {
+        && !nativeAttachmentLabelRange(attachmentElement)) {
         this.#prepareSelectionLabel(attachmentElement)
       }
     }
@@ -69,9 +69,9 @@ export class AttachmentFakeSelection {
 
     this.#activeLabelElement = null
     if (attachmentElement) {
-      const textNode = nativeAttachmentLabelText(attachmentElement)
+      const range = nativeAttachmentLabelRange(attachmentElement)
         || this.#activateSelectionLabel(attachmentElement, selectedAttachment.label)
-      this.#parkNativeSelection(textNode)
+      this.#parkNativeSelection(range)
     }
 
     if (previousLabelElement && previousLabelElement !== this.#activeLabelElement) {
@@ -91,13 +91,14 @@ export class AttachmentFakeSelection {
       labelElement.ariaHidden = "false"
     }
     this.#activeLabelElement = labelElement
-    return textNode
+    return { textNode, start: 0, end: textNode.length }
   }
 
-  #parkNativeSelection(textNode) {
+  #parkNativeSelection(range) {
     const selection = window.getSelection()
-    if (selection && this.#isEditorFocused && !selectionCoversTextNode(selection, textNode)) {
-      selection.setBaseAndExtent(textNode, 0, textNode, textNode.length)
+    if (selection && this.#isEditorFocused && !selectionMatchesRange(selection, range)) {
+      const { textNode, start, end } = range
+      selection.setBaseAndExtent(textNode, start, textNode, end)
     }
   }
 
@@ -108,9 +109,9 @@ export class AttachmentFakeSelection {
   }
 }
 
-function selectionCoversTextNode(selection, textNode) {
+function selectionMatchesRange(selection, { textNode, start, end }) {
   return selection.anchorNode === textNode
     && selection.focusNode === textNode
-    && selection.anchorOffset === 0
-    && selection.focusOffset === textNode.length
+    && selection.anchorOffset === start
+    && selection.focusOffset === end
 }

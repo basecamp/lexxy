@@ -24,6 +24,11 @@ test("keeps the mention and surrounding accessible text stable during selection"
     text.textContent = "Surrounding content"
     heading.append(text)
     document.querySelector("form").prepend(heading)
+
+    const template = document.querySelector('lexxy-prompt-item[search="Zacharias"] template[type="editor"]')
+    template.innerHTML = `<span class="person person--inline">
+      <span title="Zacharias"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></span>  Zacharias
+    </span>`
   })
 
   await editor.send("Before @Zacharias", "Enter", " after.")
@@ -34,8 +39,8 @@ test("keeps the mention and surrounding accessible text stable during selection"
     const { nodes } = await accessibility.send("Accessibility.getFullAXTree")
     return nodes
       .filter(({ role, name }) => (role.value === "InlineTextBox" && name?.value === "Surrounding content")
-        || (role.value === "StaticText" && name?.value === "Zacharias"))
-      .map(node => [ node.name.value, node.nodeId ])
+        || (role.value === "StaticText" && name?.value?.trim() === "Zacharias"))
+      .map(node => [ node.name.value.trim(), node.nodeId ])
   }
   const originalValue = await editor.value()
   const originalText = await accessibleText()

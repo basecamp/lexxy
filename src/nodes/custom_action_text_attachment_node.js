@@ -5,7 +5,7 @@ import EditorSanitizer from "../editor/sanitizer"
 import { createElement, extractPlainTextFromHtml } from "../helpers/html_helper"
 import { parseAttachmentContent } from "../helpers/storage_helper"
 
-const nativeLabelTextNodes = new WeakMap()
+const nativeLabelRanges = new WeakMap()
 
 export class CustomActionTextAttachmentNode extends DecoratorNode {
   static getType() {
@@ -224,17 +224,18 @@ function markSelectableLabel(attachment, label) {
   if (!avatar?.alt && mirrors.length === 1) {
     const [ mirror ] = mirrors
     const text = mirror.firstChild
-    if (text?.nodeType === Node.TEXT_NODE && text.data === label &&
+    if (text?.nodeType === Node.TEXT_NODE && text.data.trim() === label &&
         mirror.childNodes.length === 1 && !mirror.closest("[aria-hidden='true'], [hidden], [inert]")) {
       mirror.setAttribute("data-lexxy-selection-label", "")
-      nativeLabelTextNodes.set(attachment, text)
+      const start = text.length - text.data.trimStart().length
+      nativeLabelRanges.set(attachment, { textNode: text, start, end: start + label.length })
     }
   }
 }
 
-export function nativeAttachmentLabelText(attachment) {
-  const text = nativeLabelTextNodes.get(attachment)
-  if (text && attachment.contains(text)) return text
+export function nativeAttachmentLabelRange(attachment) {
+  const range = nativeLabelRanges.get(attachment)
+  if (range && attachment.contains(range.textNode) && range.end <= range.textNode.length) return range
 }
 
 // Lexical collapses whitespace on import the way browsers do, but treats an inline

@@ -1,5 +1,5 @@
 import { $getSelection, $isNodeSelection, $isRangeSelection } from "lexical"
-import { $isCustomActionTextAttachmentNode, nativeAttachmentLabelText } from "../../nodes/custom_action_text_attachment_node"
+import { $isCustomActionTextAttachmentNode, nativeAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
 import { ListenerBin, registerEventListener } from "../../helpers/listener_helper"
 
 // Using a mention's label as avatar alt text can interrupt line-by-line reading,
@@ -48,7 +48,7 @@ export class CustomAttachmentLabels {
     const figure = this.#editor.getElementByKey(attachment.getKey())
     if (figure !== this.#active?.figure) {
       this.#restoreLabel()
-      if (figure && !nativeAttachmentLabelText(figure)) {
+      if (figure && !nativeAttachmentLabelRange(figure)) {
         attachment.exposeLabel(figure)
         this.#active = { figure, attachment }
       }
