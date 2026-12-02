@@ -30,8 +30,8 @@ export class AttachmentToolbar extends HTMLElement {
     this.classList.add("lexxy-floating-controls")
     if (!this.#controls) {
       this.role = "toolbar"
+      this.ariaHidden = "true"
     }
-    this.hidden = !this.#controls
     this.toggleAttribute("data-custom-controls", Boolean(this.#controls))
 
     if (this.#editor) {
@@ -158,6 +158,7 @@ export class AttachmentToolbar extends HTMLElement {
       ariaLabel: "Alt text",
       title: "Alt text",
       ariaHasPopup: "dialog",
+      hidden: true,
       tabIndex: -1
     })
     this.#alternativeTextButton.appendChild(createElement("span", null, "ALT"))
@@ -238,7 +239,7 @@ export class AttachmentToolbar extends HTMLElement {
     this.toggleAttribute("data-selected", true)
     this.#buttonGroup.hidden = false
     this.#refresh()
-    this.hidden = false
+    if (!this.#controls && this.ariaHidden !== "false") this.ariaHidden = "false"
     this.#reflowObserver.observe(this.#editorElement)
   }
 
@@ -266,7 +267,7 @@ export class AttachmentToolbar extends HTMLElement {
 
     this.#editor.getEditorState().read(() => {
       const node = $getNodeByKey(nodeKey)
-      this.#alternativeTextButton.hidden = !this.#canEditAlternativeText(node)
+      this.#alternativeTextButton.toggleAttribute("hidden", !this.#canEditAlternativeText(node))
       this.dataset.nodeType = node.getType()
       this.dataset.presentation = this.#presentationOf(node, element)
 
@@ -410,7 +411,7 @@ export class AttachmentToolbar extends HTMLElement {
       this.#refresh()
     } else {
       this.#currentNodeKey = null
-      this.hidden = true
+      if (this.ariaHidden !== "true") this.ariaHidden = "true"
       this.#reflowObserver.disconnect()
       this.#presentationObserver.disconnect()
       this.#observedElement = null
