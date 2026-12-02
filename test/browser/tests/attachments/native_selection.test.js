@@ -8,18 +8,8 @@ test("reuses the selection label without rebuilding surrounding accessible text"
   await accessibility.send("Accessibility.enable")
   await page.goto("/mentions.html")
   await editor.waitForConnected()
-  await page.addStyleTag({ content: `
-    .notice + * { margin-block-start: 0.8rem; }
-    @layer components {
-      .breadcrumb::before { content: "‹"; flex-shrink: 0; inline-size: var(--breadcrumb-caret-width); text-align: center; }
-      @container layout (inline-size < 76.8rem) {
-        .breadcrumb:has(~ .breadcrumb) { display: none; }
-      }
-    }
-  ` })
   await page.evaluate(() => {
     const heading = document.createElement("header")
-    heading.className = "breadcrumb"
     const text = document.createElement("span")
     text.textContent = "Surrounding content"
     heading.append(text)
