@@ -102,7 +102,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     const labelImage = figure.querySelector("[data-lexxy-label-image]")
     if (labelImage) labelImage.alt = this.label
 
-    for (const span of figure.querySelectorAll("[data-lexxy-label-mirror]")) {
+    for (const span of figure.querySelectorAll("[data-lexxy-label-mirror]:not([data-lexxy-selection-label])")) {
       span.setAttribute("aria-hidden", "true")
     }
   }
@@ -115,7 +115,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     const labelImage = figure.querySelector("[data-lexxy-label-image]")
     if (labelImage) labelImage.alt = labelImage.dataset.lexxyOriginalAlt
 
-    for (const span of figure.querySelectorAll("[data-lexxy-label-mirror]")) {
+    for (const span of figure.querySelectorAll("[data-lexxy-label-mirror]:not([data-lexxy-selection-label])")) {
       span.removeAttribute("aria-hidden")
     }
   }
@@ -176,8 +176,8 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     }
   }
 
-  // Duplicate labels would be spoken twice. Only authored spans should be silenced,
-  // since the fake selection injects its own label later.
+  // Identify the visible text that mirrors an avatar label. The text used for
+  // native selection stays exposed when the avatar is announced.
   #tagLabelMirrors(figure) {
     const trimmedLabel = this.label.trim()
     const matches = [ ...figure.querySelectorAll("span") ].filter((span) => span.textContent.trim() === trimmedLabel)

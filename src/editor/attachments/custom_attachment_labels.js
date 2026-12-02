@@ -1,3 +1,4 @@
+import { mergeRegister } from "@lexical/utils"
 import { $getSelection, $isNodeSelection, $isRangeSelection } from "lexical"
 import { $isCustomActionTextAttachmentNode, nativeAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
 import { ListenerBin, registerEventListener } from "../../helpers/listener_helper"
@@ -8,6 +9,7 @@ export class CustomAttachmentLabels {
   #editor
   #listeners = new ListenerBin()
   #active = null
+  #movingHorizontally = false
 
   constructor(editor) {
     this.#editor = editor
@@ -16,7 +18,11 @@ export class CustomAttachmentLabels {
       // A blur command opens a Lexical update that can pull focus back into the editor.
       editor.registerRootListener(rootElement => {
         if (rootElement) {
-          return registerEventListener(rootElement, "blur", () => this.#restoreLabel())
+          return mergeRegister(
+            registerEventListener(rootElement, "keydown", this.#trackNavigation, true),
+            registerEventListener(rootElement, "pointerdown", this.#stopHorizontalNavigation, true),
+            registerEventListener(rootElement, "blur", this.#blur)
+          )
         }
       })
     )
@@ -24,6 +30,24 @@ export class CustomAttachmentLabels {
 
   destroy() {
     this.#listeners.dispose()
+    this.#restoreLabel()
+  }
+
+  #trackNavigation = (event) => {
+    if (!event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      this.#movingHorizontally = true
+    } else {
+      this.#stopHorizontalNavigation()
+    }
+  }
+
+  #stopHorizontalNavigation = () => {
+    this.#movingHorizontally = false
+    if (this.#active?.hasNativeLabel) this.#restoreLabel()
+  }
+
+  #blur = () => {
+    this.#movingHorizontally = false
     this.#restoreLabel()
   }
 
@@ -46,12 +70,15 @@ export class CustomAttachmentLabels {
 
   #exposeLabelOn(attachment) {
     const figure = this.#editor.getElementByKey(attachment.getKey())
-    if (figure !== this.#active?.figure) {
+    const hasNativeLabel = Boolean(figure && nativeAttachmentLabelRange(figure))
+
+    // A vertical move can land next to a mention while the reader is speaking the whole line.
+    if (!figure || (hasNativeLabel && !this.#movingHorizontally)) {
       this.#restoreLabel()
-      if (figure && !nativeAttachmentLabelRange(figure)) {
-        attachment.exposeLabel(figure)
-        this.#active = { figure, attachment }
-      }
+    } else if (figure !== this.#active?.figure) {
+      this.#restoreLabel()
+      attachment.exposeLabel(figure)
+      this.#active = { figure, attachment, hasNativeLabel }
     }
   }
 

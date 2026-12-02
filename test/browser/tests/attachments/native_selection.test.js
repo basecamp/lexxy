@@ -31,8 +31,8 @@ test("keeps the mention and surrounding accessible text stable during selection"
     </span>`
   })
 
-  await editor.send("Before @Zacharias", "Enter", " after.")
-  await editor.placeCaretInside("Before ", 7)
+  await editor.send("Before—the first line ends.", "Enter", "Before @Zacharias", "Enter", " after.")
+  await editor.placeCaretInside("Before—the first line ends.", 6)
   await editor.flush()
 
   const accessibleText = async () => {
@@ -42,6 +42,20 @@ test("keeps the mention and surrounding accessible text stable during selection"
         || (role.value === "StaticText" && name?.value?.trim() === "Zacharias"))
       .map(node => [ node.name.value.trim(), node.nodeId ])
   }
+
+  const avatarIsExposed = async () => {
+    const { nodes } = await accessibility.send("Accessibility.getFullAXTree")
+    return nodes.some(({ role, name }) => role.value === "image" && name?.value === "Zacharias")
+  }
+  expect(await avatarIsExposed()).toBe(false)
+  await editor.send("ArrowDown")
+  expect(await page.evaluate(() => getSelection().anchorNode.textContent)).toBe("Before ")
+  expect(await avatarIsExposed()).toBe(false)
+
+  await editor.placeCaretInside("Before ", 5)
+  await editor.send("ArrowRight", "ArrowRight")
+  expect(await avatarIsExposed()).toBe(true)
+
   const originalValue = await editor.value()
   const originalText = await accessibleText()
   expect(originalText.map(([ name ]) => name)).toEqual([ "Surrounding content", "Zacharias" ])
@@ -56,6 +70,15 @@ test("keeps the mention and surrounding accessible text stable during selection"
     await editor.send(key)
     expect(await page.evaluate(() => getSelection().toString())).toBe(selectedText)
     expect(await accessibleText()).toEqual(originalText)
+    expect(await avatarIsExposed()).toBe(true)
     expect(await editor.value()).toBe(originalValue)
   }
+
+  await editor.send("ArrowLeft", "ArrowLeft")
+  expect(await avatarIsExposed()).toBe(false)
+  await editor.placeCaretInside("Before ", 5)
+  await editor.send("ArrowRight", "ArrowRight", "ArrowUp")
+  expect(await avatarIsExposed()).toBe(false)
+  await editor.send("ArrowDown")
+  expect(await avatarIsExposed()).toBe(false)
 })
