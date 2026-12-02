@@ -139,6 +139,8 @@
   }
 
   ol, ul:not(:where(.lexxy-prompt-menu)) {
+    /* WebKit draws the caret before an inside marker in an empty list item */
+    list-style-position: outside;
     margin-inline-start: calc(var(--lexxy-content-margin) * 1.5);
     padding: 0;
   }
