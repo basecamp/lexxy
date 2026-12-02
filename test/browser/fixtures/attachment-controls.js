@@ -139,7 +139,7 @@ class TableRowCount extends Extension {
       let rowCount = node.getChildrenSize()
       const element = document.createElement("button")
       element.type = "button"
-      element.style.pointerEvents = "auto"
+      element.className = "table-row-count"
       element.textContent = "Count rows"
       element.addEventListener("click", () => { element.textContent = `Count rows (${rowCount})` })
       return {
