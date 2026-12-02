@@ -1,5 +1,6 @@
 require "test_helper"
 require "capybara/cuprite"
+require_relative "test_helpers/chrome_storage_reset"
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium_chrome_headless, options: { js_errors: true }
