@@ -3,26 +3,19 @@ import { $getNodeByKey, $isDecoratorNode } from "lexical"
 import { createElement } from "../../helpers/html_helper"
 import { $selectedLabelledDecoratorNode } from "../../helpers/lexical_helper"
 import { ListenerBin } from "../../helpers/listener_helper"
-import { nativeAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
+import { visibleAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
 
 // Lexical clears the DOM range on NodeSelection, leaving screen readers in focus
 // mode to read stray adjacent characters unless we provide a labelled range.
-export class AttachmentFakeSelection {
+export class AttachmentNativeSelection {
   #editor
   #listeners = new ListenerBin()
-  #selectionLabels = new WeakMap()
-  #activeLabelElement = null
+  #fallbackLabels = new WeakMap()
+  #activeFallbackLabel = null
 
   constructor(editor) {
     this.#editor = editor
-    this.#listeners.track(
-      editor.registerUpdateListener(({ editorState, dirtyLeaves }) => {
-        editorState.read(() => {
-          this.#prepareSelectionLabels(dirtyLeaves)
-          this.#updateSelection($selectedLabelledDecoratorNode())
-        })
-      })
-    )
+    this.#listeners.track(editor.registerUpdateListener(this.#syncSelection))
   }
 
   destroy() {
@@ -31,10 +24,17 @@ export class AttachmentFakeSelection {
     if (root) {
       root.querySelectorAll(".lexxy-fake-selection").forEach(labelElement => labelElement.remove())
     }
-    this.#activeLabelElement = null
+    this.#activeFallbackLabel = null
   }
 
-  #prepareSelectionLabels(nodeKeys) {
+  #syncSelection = ({ editorState, dirtyLeaves }) => {
+    editorState.read(() => {
+      this.#prepareFallbackLabels(dirtyLeaves)
+      this.#selectAttachmentLabel($selectedLabelledDecoratorNode())
+    })
+  }
+
+  #prepareFallbackLabels(nodeKeys) {
     for (const key of nodeKeys) {
       const node = $getNodeByKey(key)
       const attachmentElement = this.#editor.getElementByKey(key)
@@ -42,20 +42,20 @@ export class AttachmentFakeSelection {
         && $isDecoratorNode(node)
         && node.isKeyboardSelectable()
         && typeof node.label === "string"
-        && !nativeAttachmentLabelRange(attachmentElement)) {
-        this.#prepareSelectionLabel(attachmentElement)
+        && !visibleAttachmentLabelRange(attachmentElement)) {
+        this.#fallbackLabelFor(attachmentElement)
       }
     }
   }
 
-  #prepareSelectionLabel(attachmentElement) {
+  #fallbackLabelFor(attachmentElement) {
     // Inserting and removing selection elements can invalidate host :has() rules
     // and flood screen readers with unrelated accessibility tree changes.
-    let labelElement = this.#selectionLabels.get(attachmentElement)
+    let labelElement = this.#fallbackLabels.get(attachmentElement)
     if (!labelElement) {
       labelElement = createElement("span", { className: "lexxy-fake-selection", ariaHidden: "true" })
       labelElement.append(document.createTextNode(""))
-      this.#selectionLabels.set(attachmentElement, labelElement)
+      this.#fallbackLabels.set(attachmentElement, labelElement)
     }
     if (labelElement.parentNode !== attachmentElement) {
       attachmentElement.append(labelElement)
@@ -63,25 +63,25 @@ export class AttachmentFakeSelection {
     return labelElement
   }
 
-  #updateSelection(selectedAttachment) {
+  #selectAttachmentLabel(selectedAttachment) {
     const attachmentElement = selectedAttachment && this.#editor.getElementByKey(selectedAttachment.key)
-    const previousLabelElement = this.#activeLabelElement
+    const previousFallbackLabel = this.#activeFallbackLabel
 
-    this.#activeLabelElement = null
+    this.#activeFallbackLabel = null
     if (attachmentElement) {
-      const range = nativeAttachmentLabelRange(attachmentElement)
-        || this.#activateSelectionLabel(attachmentElement, selectedAttachment.label)
-      this.#parkNativeSelection(range)
+      const range = visibleAttachmentLabelRange(attachmentElement)
+        || this.#showFallbackLabel(attachmentElement, selectedAttachment.label)
+      this.#selectRange(range)
     }
 
-    if (previousLabelElement && previousLabelElement !== this.#activeLabelElement) {
-      previousLabelElement.ariaHidden = "true"
-      previousLabelElement.firstChild.data = ""
+    if (previousFallbackLabel && previousFallbackLabel !== this.#activeFallbackLabel) {
+      previousFallbackLabel.ariaHidden = "true"
+      previousFallbackLabel.firstChild.data = ""
     }
   }
 
-  #activateSelectionLabel(attachmentElement, label) {
-    const labelElement = this.#prepareSelectionLabel(attachmentElement)
+  #showFallbackLabel(attachmentElement, label) {
+    const labelElement = this.#fallbackLabelFor(attachmentElement)
     const textNode = labelElement.firstChild
     const text = label || "Attachment"
     if (textNode.data !== text) {
@@ -90,22 +90,20 @@ export class AttachmentFakeSelection {
     if (labelElement.ariaHidden !== "false") {
       labelElement.ariaHidden = "false"
     }
-    this.#activeLabelElement = labelElement
+    this.#activeFallbackLabel = labelElement
     return { textNode, start: 0, end: textNode.length }
   }
 
-  #parkNativeSelection(range) {
-    const selection = window.getSelection()
-    if (selection && this.#isEditorFocused && !selectionMatchesRange(selection, range)) {
-      const { textNode, start, end } = range
-      selection.setBaseAndExtent(textNode, start, textNode, end)
-    }
-  }
-
-  // Parking the range while a nested control is focused steals its screen reader cursor.
-  get #isEditorFocused() {
+  #selectRange(range) {
     const root = this.#editor.getRootElement()
-    return root != null && document.activeElement === root
+    // Selecting text while an attachment control has focus steals its screen reader cursor.
+    if (root && root.ownerDocument.activeElement === root) {
+      const selection = root.ownerDocument.getSelection()
+      const { textNode, start, end } = range
+      if (selection && !selectionMatchesRange(selection, range)) {
+        selection.setBaseAndExtent(textNode, start, textNode, end)
+      }
+    }
   }
 }
 

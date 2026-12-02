@@ -5,7 +5,7 @@ import EditorSanitizer from "../editor/sanitizer"
 import { createElement, extractPlainTextFromHtml } from "../helpers/html_helper"
 import { parseAttachmentContent } from "../helpers/storage_helper"
 
-const nativeLabelRanges = new WeakMap()
+const visibleLabelRanges = new WeakMap()
 
 export class CustomActionTextAttachmentNode extends DecoratorNode {
   static getType() {
@@ -71,8 +71,8 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
   }
 
   createDOM(_config, editor) {
-    const figure = createElement(CustomActionTextAttachmentNode.TAG_NAME, { "content-type": this.contentType, "data-lexxy-decorator": true, draggable: true })
-    figure.dataset.lexicalNodeKey = this.__key
+    const attachment = createElement(CustomActionTextAttachmentNode.TAG_NAME, { "content-type": this.contentType, "data-lexxy-decorator": true, draggable: true })
+    attachment.dataset.lexicalNodeKey = this.__key
 
     // Resolved from the editor so this content is sanitized with its own
     // allowlist rather than whichever editor connected most recently.
@@ -89,33 +89,33 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     // in extensions/attachments_extension.js — and mXSS-safe mode drops it. That loss
     // is cosmetic: it is a nested attachment's rendering inside this one, not the
     // attribute anything re-imports from.
-    figure.insertAdjacentHTML("beforeend", EditorSanitizer.for(editor).sanitizeAttachmentContent(this.innerHtml))
-    this.#markImagesAsDecorative(figure)
-    this.#tagLabelImage(figure)
-    this.#tagLabelMirrors(figure)
-    markSelectableLabel(figure, this.label)
+    attachment.insertAdjacentHTML("beforeend", EditorSanitizer.for(editor).sanitizeAttachmentContent(this.innerHtml))
+    this.#markImagesAsDecorative(attachment)
+    this.#markLabelImage(attachment)
+    this.#markLabelMirrors(attachment)
+    this.#registerVisibleLabelRange(attachment)
 
-    return figure
-  }
-
-  exposeLabel(figure) {
-    const labelImage = figure.querySelector("[data-lexxy-label-image]")
-    if (labelImage) labelImage.alt = this.label
-
-    for (const span of figure.querySelectorAll("[data-lexxy-label-mirror]:not([data-lexxy-selection-label])")) {
-      span.setAttribute("aria-hidden", "true")
-    }
+    return attachment
   }
 
   get label() {
     return this.getReadableTextContent()
   }
 
-  restoreLabel(figure) {
-    const labelImage = figure.querySelector("[data-lexxy-label-image]")
+  exposeLabel(attachment) {
+    const labelImage = attachment.querySelector("[data-lexxy-label-image]")
+    if (labelImage) labelImage.alt = this.label
+
+    for (const span of attachment.querySelectorAll("[data-lexxy-label-mirror]:not([data-lexxy-selection-label])")) {
+      span.setAttribute("aria-hidden", "true")
+    }
+  }
+
+  restoreLabel(attachment) {
+    const labelImage = attachment.querySelector("[data-lexxy-label-image]")
     if (labelImage) labelImage.alt = labelImage.dataset.lexxyOriginalAlt
 
-    for (const span of figure.querySelectorAll("[data-lexxy-label-mirror]:not([data-lexxy-selection-label])")) {
+    for (const span of attachment.querySelectorAll("[data-lexxy-label-mirror]:not([data-lexxy-selection-label])")) {
       span.removeAttribute("aria-hidden")
     }
   }
@@ -161,15 +161,15 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     return null
   }
 
-  #markImagesAsDecorative(figure) {
-    for (const img of figure.querySelectorAll("img:not([alt])")) {
+  #markImagesAsDecorative(attachment) {
+    for (const img of attachment.querySelectorAll("img:not([alt])")) {
       img.alt = ""
     }
   }
 
   // Images injected later by other modules must not become the announcement image.
-  #tagLabelImage(figure) {
-    const image = figure.querySelector("img")
+  #markLabelImage(attachment) {
+    const image = attachment.querySelector("img")
     if (image) {
       image.setAttribute("data-lexxy-label-image", "")
       image.dataset.lexxyOriginalAlt = image.alt
@@ -178,11 +178,11 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
 
   // Identify the visible text that mirrors an avatar label. The text used for
   // native selection stays exposed when the avatar is announced.
-  #tagLabelMirrors(figure) {
+  #markLabelMirrors(attachment) {
     const trimmedLabel = this.label.trim()
-    const matches = [ ...figure.querySelectorAll("span") ].filter((span) => span.textContent.trim() === trimmedLabel)
+    const matches = [ ...attachment.querySelectorAll("span") ].filter((span) => span.textContent.trim() === trimmedLabel)
     const deepest = matches.filter((span) => !matches.some((other) => other !== span && span.contains(other)))
-    const labelImage = figure.querySelector("[data-lexxy-label-image]")
+    const labelImage = attachment.querySelector("[data-lexxy-label-image]")
 
     for (const span of deepest) {
       if (span.getAttribute("aria-hidden") !== "true") {
@@ -209,32 +209,30 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
       mirror.append(textNode)
     }
   }
+
+  #registerVisibleLabelRange(attachment) {
+    const image = attachment.querySelector("[data-lexxy-label-image]")
+    const mirrors = attachment.querySelectorAll("[data-lexxy-label-mirror]")
+    if (image?.alt || mirrors.length !== 1) return
+
+    const [ mirror ] = mirrors
+    const textNode = mirror.firstChild
+    const label = this.label
+    if (mirror.childNodes.length === 1 && textNode.nodeType === Node.TEXT_NODE && textNode.data.trim() === label &&
+        !mirror.closest("[aria-hidden='true'], [hidden], [inert]")) {
+      mirror.setAttribute("data-lexxy-selection-label", "")
+      const start = textNode.length - textNode.data.trimStart().length
+      visibleLabelRanges.set(attachment, { textNode, start, end: start + label.length })
+    }
+  }
 }
 
 export function $isCustomActionTextAttachmentNode(node) {
   return node instanceof CustomActionTextAttachmentNode
 }
 
-// A plain, visible label can serve as the native selection without exposing a
-// second copy of the name or temporarily changing the avatar's alternative text.
-function markSelectableLabel(attachment, label) {
-  const avatar = attachment.querySelector("[data-lexxy-label-image]")
-  const mirrors = attachment.querySelectorAll("[data-lexxy-label-mirror]")
-
-  if (!avatar?.alt && mirrors.length === 1) {
-    const [ mirror ] = mirrors
-    const text = mirror.firstChild
-    if (text?.nodeType === Node.TEXT_NODE && text.data.trim() === label &&
-        mirror.childNodes.length === 1 && !mirror.closest("[aria-hidden='true'], [hidden], [inert]")) {
-      mirror.setAttribute("data-lexxy-selection-label", "")
-      const start = text.length - text.data.trimStart().length
-      nativeLabelRanges.set(attachment, { textNode: text, start, end: start + label.length })
-    }
-  }
-}
-
-export function nativeAttachmentLabelRange(attachment) {
-  const range = nativeLabelRanges.get(attachment)
+export function visibleAttachmentLabelRange(attachment) {
+  const range = visibleLabelRanges.get(attachment)
   if (range && attachment.contains(range.textNode) && range.end <= range.textNode.length) return range
 }
 
