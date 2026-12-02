@@ -220,7 +220,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     const label = this.label
     if (mirror.childNodes.length === 1 && textNode.nodeType === Node.TEXT_NODE && textNode.data.trim() === label &&
         !mirror.closest("[aria-hidden='true'], [hidden], [inert]")) {
-      mirror.setAttribute("data-lexxy-selection-label", "")
+      mirror.dataset.lexxySelectionLabel = "visible"
       const start = textNode.length - textNode.data.trimStart().length
       visibleLabelRanges.set(attachment, { textNode, start, end: start + label.length })
     }
