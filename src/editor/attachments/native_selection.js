@@ -22,7 +22,7 @@ export class AttachmentNativeSelection {
     this.#listeners.dispose()
     const root = this.#editor.getRootElement()
     if (root) {
-      root.querySelectorAll('[data-lexxy-selection-label="fallback"]').forEach(labelElement => labelElement.remove())
+      root.querySelectorAll("[data-lexxy-selection-label=fallback]").forEach(labelElement => labelElement.remove())
     }
     this.#activeFallbackLabel = null
   }
