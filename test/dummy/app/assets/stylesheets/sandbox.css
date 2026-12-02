@@ -172,6 +172,8 @@ section > h2 {
     box-shadow: 0 0 0 2px oklch(50% 0 0 / 0.1);
     padding-inline-end: 0.25ch;
 
+    > img { margin-inline-end: 0.5em; }
+
     .node--selected & {
       background-color: var(--lexxy-focus-ring-color);
       box-shadow: 0 0 0 2px var(--lexxy-focus-ring-color);
