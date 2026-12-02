@@ -184,10 +184,7 @@ export class AttachmentToolbar extends HTMLElement {
 
     this.#editor.getEditorState().read(() => {
       const node = $getNodeByKey(nodeKey)
-      const alternativeTextHidden = !this.#canEditAlternativeText(node)
-      if (this.#alternativeTextButton.hidden !== alternativeTextHidden) {
-        this.#alternativeTextButton.hidden = alternativeTextHidden
-      }
+      this.#alternativeTextButton.toggleAttribute("hidden", !this.#canEditAlternativeText(node))
       this.dataset.nodeType = node.getType()
       this.dataset.presentation = this.#presentationOf(node, element)
 

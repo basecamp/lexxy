@@ -153,15 +153,11 @@ export class CodeLanguagePicker extends HTMLElement {
   }
 
   #show() {
-    if (this.hidden) {
-      this.hidden = false
-    }
+    this.hidden = false
   }
 
   #hide() {
-    if (!this.hidden) {
-      this.hidden = true
-    }
+    this.hidden = true
   }
 }
 

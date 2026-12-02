@@ -991,10 +991,7 @@
     top: var(--lexxy-anchor-top);
     transform: translate(calc(-100% - 1.5ch), 1.5ch);
 
-    &[aria-hidden="true"] {
-      display: none;
-    }
-
+    &[aria-hidden="true"],
     &[hidden] {
       display: none;
     }

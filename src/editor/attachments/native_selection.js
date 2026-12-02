@@ -5,6 +5,8 @@ import { $selectedLabelledDecoratorNode } from "../../helpers/lexical_helper"
 import { ListenerBin } from "../../helpers/listener_helper"
 import { visibleAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
 
+const FALLBACK_LABEL_CLASS = "lexxy-fake-selection"
+
 // Lexical clears the DOM range on NodeSelection, leaving screen readers in focus
 // mode to read stray adjacent characters unless we provide a labelled range.
 export class AttachmentNativeSelection {
@@ -22,7 +24,7 @@ export class AttachmentNativeSelection {
     this.#listeners.dispose()
     const root = this.#editor.getRootElement()
     if (root) {
-      root.querySelectorAll(".lexxy-fake-selection").forEach(labelElement => labelElement.remove())
+      root.querySelectorAll(`.${FALLBACK_LABEL_CLASS}`).forEach(labelElement => labelElement.remove())
     }
     this.#activeFallbackLabel = null
   }
@@ -53,7 +55,7 @@ export class AttachmentNativeSelection {
     // and flood screen readers with unrelated accessibility tree changes.
     let labelElement = this.#fallbackLabels.get(attachmentElement)
     if (!labelElement) {
-      labelElement = createElement("span", { className: "lexxy-fake-selection", ariaHidden: "true" })
+      labelElement = createElement("span", { className: FALLBACK_LABEL_CLASS, ariaHidden: "true" })
       labelElement.append(document.createTextNode(""))
       this.#fallbackLabels.set(attachmentElement, labelElement)
     }
