@@ -28,7 +28,6 @@ test.describe("Attachment alternative text", () => {
 
       await selectAttachment(figure)
       await editor.focus()
-      await expect(figure.locator(".lexxy-fake-selection")).toHaveText(label)
       await expect.poll(() => page.evaluate(() => document.getSelection().toString())).toBe(label)
     })
   }

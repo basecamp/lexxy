@@ -991,6 +991,7 @@
     top: var(--lexxy-anchor-top);
     transform: translate(calc(-100% - 1.5ch), 1.5ch);
 
+    &[aria-hidden="true"],
     &[hidden] {
       display: none;
     }
@@ -1185,7 +1186,7 @@ action-text-attachment[content-type^="application/vnd.actiontext"] {
 
 /* --------------------------------------------------------------------------
 /* Screen readers need access to announcements and selection labels. */
-:where(lexxy-live-region, .lexxy-fake-selection) {
+:where(lexxy-live-region, [data-lexxy-selection-label="auxiliary"]) {
   block-size: 1px;
   border: 0;
   clip-path: inset(50%);
@@ -1198,7 +1199,7 @@ action-text-attachment[content-type^="application/vnd.actiontext"] {
 }
 
 /* The DOM Selection API requires selectable text. */
-.lexxy-fake-selection {
+[data-lexxy-selection-label="auxiliary"] {
   -webkit-user-select: text;
 
   @supports (user-select: text) {
