@@ -1,5 +1,6 @@
 import { ActionTextAttachmentNode, configure, Extension } from "lexxy"
 import { defineExtension } from "@lexical/extension"
+import { WrappedTableNode } from "../../../src/nodes/wrapped_table_node.js"
 
 const options = new URLSearchParams(location.search)
 
@@ -58,15 +59,15 @@ class AudioExtension extends Extension {
     })
   }
 
-  get attachmentControls() {
-    return [{ node: AudioNode, create: ({ node, attachmentElement }) => {
+  get nodeControls() {
+    return [{ node: AudioNode, create: ({ node, nodeElement }) => {
       if (options.has("field")) {
         const element = document.createElement("input")
         element.className = "audio-field"
         element.ariaLabel = "Position"
         element.value = "0:00"
         element.readOnly = true
-        return { element, placements: [{ element, anchor: attachmentElement.firstElementChild }] }
+        return { element, placements: [{ element, anchor: nodeElement.firstElementChild }] }
       }
       const element = document.createElement("div")
       element.className = "audio-controls"
@@ -101,8 +102,8 @@ class AudioExtension extends Extension {
       const placements = []
       if (!options.has("unplaced")) {
         placements.push(
-          { element: play, anchor: attachmentElement.firstElementChild },
-          { element: progress, anchor: attachmentElement.lastElementChild }
+          { element: play, anchor: nodeElement.firstElementChild },
+          { element: progress, anchor: nodeElement.lastElementChild }
         )
       }
       return {
@@ -127,12 +128,30 @@ class AudioExtension extends Extension {
 }
 
 class ExtraAudioControls extends Extension {
-  get attachmentControls() {
+  get nodeControls() {
     return [{ node: AudioNode, create: () => ({ element: document.createElement("button") }) }]
   }
 }
 
+class TableRowCount extends Extension {
+  get nodeControls() {
+    return [ { node: WrappedTableNode, create: ({ node }) => {
+      let rowCount = node.getChildrenSize()
+      const element = document.createElement("button")
+      element.type = "button"
+      element.style.pointerEvents = "auto"
+      element.textContent = "Count rows"
+      element.addEventListener("click", () => { element.textContent = `Count rows (${rowCount})` })
+      return {
+        element,
+        update({ node }) { rowCount = node.getChildrenSize() }
+      }
+    } } ]
+  }
+}
+
 const extensions = [AudioExtension]
+if (options.has("table")) extensions.push(TableRowCount)
 if (options.has("duplicate")) extensions.push(ExtraAudioControls)
 configure({ global: { extensions } })
 

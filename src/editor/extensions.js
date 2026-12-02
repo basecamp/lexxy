@@ -12,8 +12,8 @@ export default class Extensions {
     return this.enabledExtensions.map(ext => ext.lexicalExtension).filter(Boolean)
   }
 
-  get attachmentControls() {
-    return this.enabledExtensions.flatMap(extension => extension.attachmentControls)
+  get nodeControls() {
+    return this.enabledExtensions.flatMap(extension => extension.nodeControls)
   }
 
   initializeToolbars() {

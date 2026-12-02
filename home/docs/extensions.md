@@ -37,23 +37,13 @@ Should you need to extend any of Lexxy's nodes, they are exported at the top-lev
 import { ActionTextAttachmentNode } from "@37signals/lexxy"
 ```
 
-## Attachment controls
+## Adding controls to a node
 
-Use `attachmentControls` to add buttons or fields to attachments. For example,
-an audio attachment could have Play and Pause buttons, or a recording could
-have a field showing the elapsed time.
-
-The controls appear over the attachment, but Lexxy places their HTML outside
-the editable text. This lets a button work as a button without becoming part
-of the text being edited.
-
-There are three parts to this:
-
-- The **attachment node** defines the attachment's content and appearance in
-  the document, including what gets saved.
-- Your **extension** creates the buttons or fields and defines what they do.
-- **Lexxy** adds and removes those controls, keeps them aligned with the
-  attachment, and provides keyboard navigation alongside actions such as Remove.
+Define `nodeControls` when an item in the editor needs its own buttons or
+fields. For example, an audio attachment could have playback controls, or
+a table could have a button that acts on its rows. Lexxy places the controls
+over that item's HTML, outside the editable text, and removes them when the
+item is removed.
 
 ### Add a button to existing attachments
 
@@ -67,7 +57,7 @@ Load this code as part of your editor setup, before creating editors:
 import { ActionTextAttachmentNode, configure, Extension } from "@37signals/lexxy"
 
 class FileNameControls extends Extension {
-  get attachmentControls() {
+  get nodeControls() {
     return [ {
       node: ActionTextAttachmentNode,
       create({ node }) {
@@ -108,47 +98,36 @@ button at its bottom-left corner. Set `pointer-events: auto` on interactive
 controls: the surrounding container lets pointer clicks pass through to the
 attachment underneath.
 
-In the example, `node: ActionTextAttachmentNode` tells Lexxy **which node class**
-the controls apply to. The `node` passed to `create` is **one attachment** of
-that class. Lexxy calls `create` separately for each attachment, once its HTML
-exists. Return `null` if a particular attachment does not need controls.
-
-For your own node class, register it through your extension's
-`lexicalExtension` as described above, then use that class in `attachmentControls`.
-Declaring it in `attachmentControls` does not register the node itself.
-
-Use one controls definition per node class. Put that attachment's buttons and
-fields in the element returned by its `create` function. Lexxy reports a
-configuration error if two definitions target the same node class.
+In the example, `node: ActionTextAttachmentNode` tells Lexxy which type of item
+uses these controls. Lexxy calls `create` once for each matching item when its
+HTML is available. Return `null` to skip an item. If you use your own node
+class, register it through your extension's `lexicalExtension` first. Use one
+controls definition per node class.
 
 ### Create and update the controls
 
-Lexxy calls `create({ node, attachmentElement })` with the current node and
-the HTML element that renders that attachment inside the editor. Return an
-object with these properties:
+Lexxy calls `create({ node, nodeElement })` with the current Lexical node and
+the HTML element it rendered. Return an object with these properties:
 
 | Property | Purpose |
 | --- | --- |
-| `element` | Required. The HTML element containing your controls. It can also be a single button or field, as in the example. |
-| `update({ node, attachmentElement })` | Optional. Refresh the controls when the attachment changes, for example when its caption is edited. |
-| `dispose()` | Optional. Stop playback, clear timers, or remove listeners attached to other elements when Lexxy removes the controls. |
-| `placements` | Optional. Position and size controls to match particular elements inside the attachment. See below. |
+| `element` | Required. The controls to show. It can be a single button or field, or a container with several controls. |
+| `update({ node, nodeElement })` | Optional. Refresh the controls when the item changes, for example after a caption edit. |
+| `dispose()` | Optional. Stop playback, clear timers, or remove listeners when the controls go away. |
+| `placements` | Optional. Match the size and position of particular elements inside `nodeElement`. See below. |
 
-Lexxy can replace a node instance when it is edited. Event handlers should
-therefore use values refreshed by `update`, rather than keep using the node
-originally passed to `create`. The example copies the file name into a variable
-and updates that variable when the attachment changes.
+Lexical can replace a node instance when it is edited. In the example,
+`update` keeps the file name current for the button's click handler.
 
-Lexxy removes the controls when the attachment is deleted or its HTML is
-replaced, and calls `dispose` if provided. Undo creates the controls again.
-Disconnecting the editor also cleans them up. The controls themselves are not
-included in the editor's saved content.
+Lexxy removes the controls when it removes or replaces `nodeElement`, or when
+the editor disconnects. Undo creates the controls again. The controls stay
+outside the content that is saved.
 
-### Align controls with specific parts of an attachment
+### Align controls with a specific part of the node
 
-CSS is enough when all your controls can share the attachment's overall area,
-as in the example above. Use `placements` when a control needs to match the
-position and size of a specific part of the attachment.
+Use CSS when positioning the controls relative to the whole item is enough.
+Use `placements` when a control needs to match the position and size of an
+element inside the item.
 
 For example, a custom audio node could render an empty space for its Play button:
 
@@ -165,7 +144,7 @@ in the returned object:
 ```js
 placements: [ {
   element: playButton,
-  anchor: attachmentElement.querySelector("[data-play-button-space]")
+  anchor: nodeElement.querySelector("[data-play-button-space]")
 } ]
 ```
 
@@ -175,10 +154,10 @@ as that span, while keeping the button outside the editable text. The span
 must reserve enough space for the button in the attachment's layout.
 
 Each `element` in `placements` must be the returned `element` or one of its
-children. Each `anchor` must exist inside `attachmentElement`. You can provide
+children. Each `anchor` must exist inside `nodeElement`. You can provide
 more than one pair, for example one for a Play button and another for a
-progress bar. Lexxy updates their positions as the editor scrolls or resizes,
-and clips them to the same scrolling area as the attachment.
+progress bar. Lexxy updates their positions as the editor scrolls or resizes
+and clips them to the same scrolling area as the node.
 
 ### Keyboard navigation and styling
 
@@ -206,9 +185,9 @@ text color; Lexxy's built-in button styles apply to its own actions. Give each
 button or field an accessible name, such as visible button text or `aria-label`.
 
 If you need to find the controls later, call
-`editorElement.attachmentControls.elementFor(nodeKey)`, where `nodeKey` is the
-attachment's `node.getKey()`. It returns the element supplied by your factory,
-or `null` when that attachment has no controls.
+`editorElement.nodeControls.elementFor(nodeKey)`, where `nodeKey` is the
+item's `node.getKey()`. It returns the element supplied by `create`, or `null`
+when that node has no controls.
 
 ## Allowing additional HTML elements
 

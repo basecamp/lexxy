@@ -17,7 +17,7 @@ import { registerMarkdownLeadingTagHandler } from "../editor/markdown/leading_ta
 import theme from "../config/theme"
 import { HorizontalDividerNode } from "../nodes/horizontal_divider_node"
 import CaptionEditor from "../editor/attachments/caption_editor"
-import AttachmentControls from "../editor/attachments/attachment_controls"
+import NodeControls from "../editor/node_controls"
 import { UploadRequests } from "../editor/attachments/upload_requests"
 import { CommandDispatcher } from "../editor/command_dispatcher"
 import Selection from "../editor/selection"
@@ -739,6 +739,7 @@ export class LexicalEditorElement extends HTMLElement {
         registerRichText(this.editor),
         registerList(this.editor)
       )
+      this.#registerNodeControls()
       if (this.supportsTables) this.#registerTableComponents()
       if (this.supportsCodeBlocks) this.#registerCodeLanguagePicker()
       if (this.supportsAttachments) {
@@ -782,6 +783,12 @@ export class LexicalEditorElement extends HTMLElement {
     return this.editor.registerNodeTransform(TextNode, $removeInlineCodeFormat)
   }
 
+  #registerNodeControls() {
+    this.querySelectorAll(":scope > lexxy-attachment-toolbar[data-custom-controls]").forEach(toolbar => toolbar.remove())
+    this.nodeControls = new NodeControls(this, this.extensions.nodeControls)
+    this.#disposables.push(this.nodeControls)
+  }
+
   #registerTableComponents() {
     let tableTools = this.querySelector("lexxy-table-tools")
     tableTools ??= createElement("lexxy-table-tools")
@@ -797,10 +804,8 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   #registerAttachmentToolbar() {
-    this.querySelectorAll(":scope > lexxy-attachment-toolbar").forEach(toolbar => toolbar.remove())
-    this.attachmentControls = new AttachmentControls(this, this.extensions.attachmentControls)
-    this.#disposables.push(this.attachmentControls)
-    const attachmentToolbar = createElement("lexxy-attachment-toolbar")
+    let attachmentToolbar = this.querySelector(":scope > lexxy-attachment-toolbar:not([data-custom-controls])")
+    attachmentToolbar ??= createElement("lexxy-attachment-toolbar")
     this.append(attachmentToolbar)
     this.#disposables.push(attachmentToolbar)
     this.captionEditor = new CaptionEditor(this)

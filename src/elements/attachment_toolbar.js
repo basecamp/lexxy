@@ -18,6 +18,7 @@ export class AttachmentToolbar extends HTMLElement {
   #alternativeTextDialog
   #currentNodeKey = null
   #boundNodeKey
+  #attachmentActions = true
   #controls
   #controlsContainer
   #buttonGroup
@@ -31,14 +32,15 @@ export class AttachmentToolbar extends HTMLElement {
     if (!this.#controls) {
       this.role = "toolbar"
       this.ariaHidden = "true"
+      this.hidden = false
     }
     this.toggleAttribute("data-custom-controls", Boolean(this.#controls))
 
     if (this.#editor) {
-      this.#setUpButtons()
-      this.#monitorSelection()
+      this.#setUpControls()
+      this.#monitorEditor()
       this.#followScrolling()
-      this.#registerKeyboardShortcut()
+      if (this.#attachmentActions) this.#registerKeyboardShortcut()
       if (this.#controls) {
         this.refresh()
         this.#reflowObserver.observe(this.#editorElement)
@@ -48,10 +50,11 @@ export class AttachmentToolbar extends HTMLElement {
     }
   }
 
-  bind({ nodeKey, controls }) {
+  bind({ nodeKey, controls, attachment }) {
     this.#boundNodeKey = nodeKey
     this.#currentNodeKey = nodeKey
     this.#controls = controls
+    this.#attachmentActions = attachment
   }
 
   refresh() {
@@ -80,15 +83,19 @@ export class AttachmentToolbar extends HTMLElement {
     return this.closest("lexxy-editor")
   }
 
-  #setUpButtons() {
-    this.innerHTML = ""
-
+  #setUpControls() {
+    this.replaceChildren()
     if (this.#controls) {
       this.#controlsContainer = createElement("div", { className: "lexxy-attachment-controls" })
       this.#controlsContainer.append(this.#controls.element)
       this.append(this.#controlsContainer)
+      this.#listeners.track(registerEventListener(this, "focusin", event => this.#revealControl(event.target)))
     }
 
+    if (this.#attachmentActions) this.#setUpAttachmentButtons()
+  }
+
+  #setUpAttachmentButtons() {
     const container = createElement("div", { className: "lexxy-floating-controls__group" })
     this.#buttonGroup = container
     container.hidden = Boolean(this.#controls)
@@ -102,14 +109,13 @@ export class AttachmentToolbar extends HTMLElement {
       registerEventListener(this, "keydown", this.#navigateOrExit),
       registerEventListener(this, "click", () => this.#selectBoundNode()),
       registerEventListener(this, "focusout", this.#resetTabIndexOnExit),
-      registerEventListener(this, "focusin", event => {
-        this.#revealControl(event.target)
-        this.#selectBoundNode()
-      })
+      registerEventListener(this, "focusin", () => this.#selectBoundNode())
     )
   }
 
   #refreshButtons() {
+    if (!this.#attachmentActions) return
+
     this.#buttons = Array.from(this.querySelectorAll("button"))
     const useToolbarNavigation = !this.#controls || this.#editor.read(() => typeof $getNodeByKey(this.#boundNodeKey)?.label === "string")
     for (const button of this.#buttons) {
@@ -202,12 +208,15 @@ export class AttachmentToolbar extends HTMLElement {
     }
   }
 
-  #monitorSelection() {
+  #monitorEditor() {
     this.#listeners.track(
       this.#editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
-        this.#updateForSelection(editorState.read($selectedLabelledDecoratorNode), {
-          contentChanged: dirtyElements.size > 0 || dirtyLeaves.size > 0
-        })
+        const contentChanged = dirtyElements.size > 0 || dirtyLeaves.size > 0
+        if (this.#attachmentActions) {
+          this.#updateForSelection(editorState.read($selectedLabelledDecoratorNode), { contentChanged })
+        } else if (contentChanged) {
+          this.#updatePosition()
+        }
       })
     )
   }
@@ -225,7 +234,7 @@ export class AttachmentToolbar extends HTMLElement {
       } else if (contentChanged) {
         this.#updatePosition()
       }
-    } else if (target && !this.#editorElement.attachmentControls.elementFor(target.key)) {
+    } else if (target && !this.#editorElement.nodeControls.elementFor(target.key)) {
       this.#show(target.key)
     } else {
       this.#hide()
@@ -245,8 +254,10 @@ export class AttachmentToolbar extends HTMLElement {
 
   #refresh() {
     if (this.#currentNodeKey) {
-      this.#watchPresentation(this.#currentNodeKey)
-      this.#describeNode(this.#currentNodeKey)
+      if (this.#attachmentActions) {
+        this.#watchPresentation(this.#currentNodeKey)
+        this.#describeNode(this.#currentNodeKey)
+      }
       this.#updatePosition()
     }
   }

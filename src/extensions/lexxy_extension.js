@@ -39,7 +39,7 @@ export default class LexxyExtension {
   initializeToolbar(_lexxyToolbar) {
   }
 
-  get attachmentControls() {
+  get nodeControls() {
     return []
   }
 

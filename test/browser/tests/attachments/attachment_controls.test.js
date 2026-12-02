@@ -270,7 +270,7 @@ test("two extensions cannot silently claim the same attachment controls", async 
   const errors = []
   page.on("pageerror", error => errors.push(error.message))
   await page.goto("/attachment-controls.html?duplicate")
-  await expect.poll(() => errors).toContain("Only one attachment controls definition can target test-audio")
+  await expect.poll(() => errors).toContain("Only one controls definition can target test-audio")
 })
 
 test("inline attachment controls keep their anchor position", async ({ page, editor }) => {
@@ -341,4 +341,24 @@ test("caret navigation avoids attachment geometry work while edits still reposit
     const anchor = await editor.content.locator(".audio-preview").first().boundingBox()
     return Math.abs(control.y - anchor.y)
   }).toBeLessThanOrEqual(1)
+})
+
+test("a control on a table follows edits and keeps its normal keyboard behavior", async ({ page, editor }) => {
+  await page.goto("/attachment-controls.html?table")
+  await page.waitForSelector("lexxy-editor[connected]")
+  await editor.setValue("<table><tbody><tr><td>First cell</td></tr></tbody></table>")
+  await editor.flush()
+
+  const button = page.getByRole("button", { name: "Count rows", exact: true })
+  await button.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("button", { name: "Count rows (1)", exact: true })).toBeFocused()
+
+  await editor.content.getByText("First cell").click()
+  await page.keyboard.press("Alt+F10")
+  const tableTools = page.locator("lexxy-table-tools")
+  await tableTools.getByRole("button", { name: "Add row", exact: true }).click()
+  await page.getByRole("button", { name: "Count rows (1)", exact: true }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("button", { name: "Count rows (2)", exact: true })).toBeFocused()
 })

@@ -1,7 +1,7 @@
-import { $getNodeByKey } from "lexical"
-import { ListenerBin } from "../../helpers/listener_helper"
+import { $getNodeByKey, $isDecoratorNode } from "lexical"
+import { ListenerBin } from "../helpers/listener_helper"
 
-export default class AttachmentControls {
+export default class NodeControls {
   #editorElement
   #editor
   #listeners = new ListenerBin()
@@ -13,7 +13,7 @@ export default class AttachmentControls {
 
     const nodes = new Set()
     for (const { node } of definitions) {
-      if (nodes.has(node)) throw new Error(`Only one attachment controls definition can target ${node.getType()}`)
+      if (nodes.has(node)) throw new Error(`Only one controls definition can target ${node.getType()}`)
       nodes.add(node)
     }
 
@@ -43,19 +43,20 @@ export default class AttachmentControls {
 
   #refresh(nodeKey, definition) {
     const node = $getNodeByKey(nodeKey)
-    const attachmentElement = this.#editor.getElementByKey(nodeKey)
+    const nodeElement = this.#editor.getElementByKey(nodeKey)
     const mounted = this.#mounted.get(nodeKey)
 
-    if (mounted && mounted.attachmentElement === attachmentElement) {
-      mounted.controls.update?.({ node, attachmentElement })
+    if (mounted && mounted.nodeElement === nodeElement) {
+      mounted.controls.update?.({ node, nodeElement })
       mounted.toolbar.refresh()
-    } else if (attachmentElement) {
+    } else if (nodeElement) {
       this.#unmount(nodeKey)
-      const controls = definition.create({ node, attachmentElement })
+      const controls = definition.create({ node, nodeElement })
       if (controls) {
         const toolbar = document.createElement("lexxy-attachment-toolbar")
-        toolbar.bind({ nodeKey, controls })
-        this.#mounted.set(nodeKey, { attachmentElement, controls, toolbar })
+        const attachment = this.#editorElement.supportsAttachments && $isDecoratorNode(node)
+        toolbar.bind({ nodeKey, controls, attachment })
+        this.#mounted.set(nodeKey, { nodeElement, controls, toolbar })
         this.#editorElement.append(toolbar)
       }
     }
