@@ -1,7 +1,7 @@
 import { mergeRegister } from "@lexical/utils"
 import { $getSelection, $isNodeSelection, $isRangeSelection } from "lexical"
 import { ListenerBin, registerEventListener } from "../../helpers/listener_helper"
-import { $isCustomActionTextAttachmentNode, visibleAttachmentLabelRange } from "../../nodes/custom_action_text_attachment_node"
+import { $isCustomActionTextAttachmentNode, visibleAttachmentLabel } from "../../nodes/custom_action_text_attachment_node"
 
 // Using a mention's label as avatar alt text can interrupt line-by-line reading,
 // but character navigation needs it near the caret to announce the mention.
@@ -44,7 +44,7 @@ export class CustomAttachmentLabels {
 
   #exposeAttachmentLabel(attachment) {
     const element = this.#editor.getElementByKey(attachment.getKey())
-    const hasVisibleLabel = Boolean(element && visibleAttachmentLabelRange(element))
+    const hasVisibleLabel = Boolean(element && visibleAttachmentLabel(element))
 
     // The avatar would interrupt the surrounding text when a screen reader reads the whole line.
     if (!element || (hasVisibleLabel && !this.#navigatingHorizontally)) {

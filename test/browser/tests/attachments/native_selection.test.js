@@ -1,7 +1,7 @@
 import { test } from "../../test_helper.js"
 import { expect } from "@playwright/test"
 
-test("keeps the mention and surrounding accessible text stable during selection", async ({ page, editor, browserName }) => {
+test("reuses the selection label without rebuilding surrounding accessible text", async ({ page, editor, browserName }) => {
   test.skip(browserName !== "chromium", "Chromium accessibility events are inspected through CDP")
 
   const accessibility = await page.context().newCDPSession(page)
@@ -59,6 +59,7 @@ test("keeps the mention and surrounding accessible text stable during selection"
   const originalValue = await editor.value()
   const originalText = await accessibleText()
   expect(originalText.map(([ name ]) => name)).toEqual([ "Surrounding content", "Zacharias" ])
+  let selectedLabel
 
   const navigation = [
     [ "ArrowRight", "Zacharias" ],
@@ -69,7 +70,16 @@ test("keeps the mention and surrounding accessible text stable during selection"
   for (const [ key, selectedText ] of navigation) {
     await editor.send(key)
     expect(await page.evaluate(() => getSelection().toString())).toBe(selectedText)
-    expect(await accessibleText()).toEqual(originalText)
+    const text = await accessibleText()
+    expect(text.map(([ name ]) => name)).toEqual([ "Surrounding content", "Zacharias" ])
+    expect(text[0]).toEqual(originalText[0])
+    if (selectedText) {
+      if (selectedLabel) {
+        expect(await page.evaluate(label => getSelection().anchorNode === label, selectedLabel)).toBe(true)
+      } else {
+        selectedLabel = await page.evaluateHandle(() => getSelection().anchorNode)
+      }
+    }
     expect(await avatarIsExposed()).toBe(true)
     expect(await editor.value()).toBe(originalValue)
   }

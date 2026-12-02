@@ -5,7 +5,7 @@ import EditorSanitizer from "../editor/sanitizer"
 import { createElement, extractPlainTextFromHtml } from "../helpers/html_helper"
 import { parseAttachmentContent } from "../helpers/storage_helper"
 
-const visibleLabelRanges = new WeakMap()
+const visibleLabels = new WeakMap()
 
 export class CustomActionTextAttachmentNode extends DecoratorNode {
   static getType() {
@@ -93,7 +93,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     this.#markImagesAsDecorative(attachment)
     this.#markLabelImage(attachment)
     this.#markLabelMirrors(attachment)
-    this.#registerVisibleLabelRange(attachment)
+    this.#registerVisibleLabel(attachment)
 
     return attachment
   }
@@ -176,8 +176,8 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     }
   }
 
-  // Identify the visible text that mirrors an avatar label. The text used for
-  // native selection stays exposed when the avatar is announced.
+  // Keep the readable name exposed during character navigation. The selection
+  // label takes its place only while the whole attachment is selected.
   #markLabelMirrors(attachment) {
     const trimmedLabel = this.label.trim()
     const matches = [ ...attachment.querySelectorAll("span") ].filter((span) => span.textContent.trim() === trimmedLabel)
@@ -210,7 +210,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     }
   }
 
-  #registerVisibleLabelRange(attachment) {
+  #registerVisibleLabel(attachment) {
     const image = attachment.querySelector("[data-lexxy-label-image]")
     const mirrors = attachment.querySelectorAll("[data-lexxy-label-mirror]")
     if (image?.alt || mirrors.length !== 1) return
@@ -221,8 +221,7 @@ export class CustomActionTextAttachmentNode extends DecoratorNode {
     if (mirror.childNodes.length === 1 && textNode.nodeType === Node.TEXT_NODE && textNode.data.trim() === label &&
         !mirror.closest("[aria-hidden='true'], [hidden], [inert]")) {
       mirror.dataset.lexxySelectionLabel = "visible"
-      const start = textNode.length - textNode.data.trimStart().length
-      visibleLabelRanges.set(attachment, { textNode, start, end: start + label.length })
+      visibleLabels.set(attachment, mirror)
     }
   }
 }
@@ -231,9 +230,9 @@ export function $isCustomActionTextAttachmentNode(node) {
   return node instanceof CustomActionTextAttachmentNode
 }
 
-export function visibleAttachmentLabelRange(attachment) {
-  const range = visibleLabelRanges.get(attachment)
-  if (range && attachment.contains(range.textNode) && range.end <= range.textNode.length) return range
+export function visibleAttachmentLabel(attachment) {
+  const label = visibleLabels.get(attachment)
+  if (label && attachment.contains(label)) return label
 }
 
 // Lexical collapses whitespace on import the way browsers do, but treats an inline

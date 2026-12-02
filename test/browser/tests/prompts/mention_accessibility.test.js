@@ -8,7 +8,7 @@ test.describe("Mention accessibility", () => {
     await editor.waitForConnected()
   })
 
-  test("selects a mention's visible name and continues editing from either side", async ({ page, editor }) => {
+  test("selects a mention's name and continues editing from either side", async ({ page, editor }) => {
     await editor.setValue(
       '<p>Hello <action-text-attachment sgid="alice" content-type="application/vnd.test.mention" content="&lt;span&gt;&lt;img src=&quot;/example.png&quot; alt=&quot;&quot;&gt;Alice&lt;/span&gt;"></action-text-attachment> there</p>'
     )

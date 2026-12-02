@@ -1186,7 +1186,7 @@ action-text-attachment[content-type^="application/vnd.actiontext"] {
 
 /* --------------------------------------------------------------------------
 /* Screen readers need access to announcements and selection labels. */
-:where(lexxy-live-region, [data-lexxy-selection-label="fallback"]) {
+:where(lexxy-live-region, [data-lexxy-selection-label="auxiliary"]) {
   block-size: 1px;
   border: 0;
   clip-path: inset(50%);
@@ -1199,7 +1199,7 @@ action-text-attachment[content-type^="application/vnd.actiontext"] {
 }
 
 /* The DOM Selection API requires selectable text. */
-[data-lexxy-selection-label="fallback"] {
+[data-lexxy-selection-label="auxiliary"] {
   -webkit-user-select: text;
 
   @supports (user-select: text) {
@@ -1207,21 +1207,6 @@ action-text-attachment[content-type^="application/vnd.actiontext"] {
   }
 }
 
-
-/* Keep the attachment's own highlight when its visible name is the native selection. */
-:where(.lexxy-editor__content .node--selected) [data-lexxy-selection-label="visible"] {
-  -webkit-user-select: text;
-
-  @supports (user-select: text) {
-    user-select: text;
-  }
-
-  /* eslint-disable-next-line css/use-baseline */
-  &::selection {
-    background: transparent;
-    color: currentColor;
-  }
-}
 
 /* Screen readers need the caption field outside the editor's textbox. */
 :where(.lexxy-caption-editor) {
