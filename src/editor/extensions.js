@@ -12,6 +12,10 @@ export default class Extensions {
     return this.enabledExtensions.map(ext => ext.lexicalExtension).filter(Boolean)
   }
 
+  get nodeControls() {
+    return this.enabledExtensions.flatMap(extension => extension.nodeControls)
+  }
+
   initializeToolbars() {
     const toolbar = this.#lexxyToolbar
     if (!toolbar) return
