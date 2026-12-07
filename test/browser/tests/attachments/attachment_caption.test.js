@@ -142,6 +142,20 @@ test.describe("Attachment captions", () => {
     expect(await editor.value()).toContain('caption="A long caption that wraps onto more than one line in a narrow gallery"')
   })
 
+  test("a caption edit updates the caption's text node in place", async ({ page, editor }) => {
+    await editor.setValue(attachmentTag("a", "canoe.png", { caption: "On the river" }))
+    await editor.flush()
+
+    const captionText = page.locator("figure.attachment .attachment__caption-text")
+    await captionText.evaluate(element => window.captionTextNode = element.firstChild)
+    await page.locator("figure.attachment figcaption").click()
+    await page.getByRole("textbox", { name: "Image caption", exact: true }).fill("At sunset")
+    await page.keyboard.press("Escape")
+
+    await expect(captionText).toHaveText("At sunset")
+    expect(await captionText.evaluate(element => element.firstChild === window.captionTextNode)).toBe(true)
+  })
+
   test("caption editing closes when its attachment is replaced", async ({ page, editor }) => {
     await editor.setValue(attachmentTag("a", "canoe.png", { caption: "On the river" }))
     await editor.flush()

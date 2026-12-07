@@ -98,6 +98,19 @@ export function isActiveAndVisible(element) {
   return element && !element.disabled && checkVisibility(element)
 }
 
+// Chrome recalculates the style of every element under an ancestor with a
+// :has() rule when a node is added or removed, so a host page with such rules
+// on html or body (and many elements) slows down on each replaced text node.
+export function replaceText(element, text) {
+  const textNode = element.firstChild
+
+  if (textNode?.nodeType === Node.TEXT_NODE && !textNode.nextSibling) {
+    textNode.data = text
+  } else {
+    element.textContent = text
+  }
+}
+
 // no `checkVisibility` in Safari < 17.4
 // https://developer.mozilla.org/en-US/docs/Web/API/Element/checkVisibility#browser_compatibility
 function checkVisibility(element, options) {
