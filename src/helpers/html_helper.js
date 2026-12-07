@@ -98,9 +98,8 @@ export function isActiveAndVisible(element) {
   return element && !element.disabled && checkVisibility(element)
 }
 
-// Chrome recalculates the style of every element under an ancestor with a
-// :has() rule when a node is added or removed, so a host page with such rules
-// on html or body (and many elements) slows down on each replaced text node.
+// When a host page has :has() rules on html or body, Chrome can recalculate
+// the style of the whole page after a node is added or removed.
 export function replaceText(element, text) {
   const textNode = element.firstChild
 
