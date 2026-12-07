@@ -1,6 +1,6 @@
 import Lexxy from "../config/lexxy"
 import { $getEditor, $getNearestRootOrShadowRoot, DecoratorNode } from "lexical"
-import { createAttachmentFigure, createElement, isPreviewableImage } from "../helpers/html_helper"
+import { createAttachmentFigure, createElement, isPreviewableImage, replaceText } from "../helpers/html_helper"
 import { bytesToHumanSize, extractFileName } from "../helpers/storage_helper"
 import { parseBoolean } from "../helpers/string_helper"
 import { REWRITE_HISTORY_COMMAND } from "../extensions/rewritable_history_extension"
@@ -141,7 +141,7 @@ export class ActionTextAttachmentNode extends DecoratorNode {
 
     const captionText = dom.querySelector("figcaption .attachment__caption-text")
     if (captionText && prevNode.captionLabel !== this.captionLabel) {
-      captionText.textContent = this.captionLabel
+      replaceText(captionText, this.captionLabel)
     }
 
     return false
