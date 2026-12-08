@@ -1,6 +1,6 @@
 import { test } from "../../test_helper.js"
 import { expect } from "@playwright/test"
-import { assertEditorHtml, assertEditorContent } from "../../helpers/assertions.js"
+import { assertEditorBlocks, assertEditorHtml, assertEditorContent } from "../../helpers/assertions.js"
 import { clickToolbarButton } from "../../helpers/toolbar.js"
 
 test.describe("Escape format", () => {
@@ -168,5 +168,15 @@ test.describe("Escape format", () => {
       await expect(content.locator("code")).toContainText("some code")
       await expect(content.locator("p")).toContainText("after code")
     })
+  })
+
+  test("Backspace in an empty quote after a table turns it into a paragraph", async ({ editor }) => {
+    await editor.setValue("<table><tr><td>cell</td></tr></table><blockquote><p></p></blockquote>")
+    await editor.content.locator("blockquote").click()
+
+    await editor.send("Backspace")
+    await editor.send("after table")
+
+    await assertEditorBlocks(editor, [ "figure:cell", "p:after table" ])
   })
 })
