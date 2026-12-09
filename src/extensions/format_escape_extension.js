@@ -1,4 +1,4 @@
-import { $createParagraphNode, $getSelection, $isRangeSelection, $splitNode, COMMAND_PRIORITY_HIGH, COMMAND_PRIORITY_NORMAL, INSERT_PARAGRAPH_COMMAND, KEY_ARROW_DOWN_COMMAND, KEY_BACKSPACE_COMMAND, ParagraphNode, defineExtension } from "lexical"
+import { $createParagraphNode, $getSelection, $isLineBreakNode, $isParagraphNode, $isRangeSelection, $isTextNode, $splitNode, COMMAND_PRIORITY_HIGH, COMMAND_PRIORITY_NORMAL, INSERT_PARAGRAPH_COMMAND, KEY_ARROW_DOWN_COMMAND, KEY_BACKSPACE_COMMAND, ParagraphNode, defineExtension } from "lexical"
 import { CodeNode } from "@lexical/code"
 import { ListItemNode } from "@lexical/list"
 import { $isQuoteNode, QuoteNode } from "@lexical/rich-text"
@@ -139,7 +139,7 @@ function $unquoteBlankQuoteAfterShadowRoot(event) {
   if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false
 
   const quote = $findMatchingParent(selection.anchor.getNode(), $isQuoteNode)
-  if (!quote || !$isBlankNode(quote) || !$isShadowRoot(quote.getPreviousSibling())) return false
+  if (!quote || !$isEmptyQuote(quote) || !$isShadowRoot(quote.getPreviousSibling())) return false
   if (!$isAtBlockStart(selection.anchor, quote)) return false
 
   event?.preventDefault()
@@ -147,6 +147,17 @@ function $unquoteBlankQuoteAfterShadowRoot(event) {
   quote.replace(paragraph)
   paragraph.selectStart()
   return true
+}
+
+// $isBlankNode counts attachments such as mentions as blank, since their text
+// content is a zero-width character. Only paragraphs of whitespace text and
+// line breaks leave nothing to lose when the quote is replaced.
+function $isEmptyQuote(quote) {
+  return quote.getChildren().every(child => $isParagraphNode(child) && child.getChildren().every($isBlankInlineNode))
+}
+
+function $isBlankInlineNode(node) {
+  return $isLineBreakNode(node) || ($isTextNode(node) && node.getTextContent().trim() === "")
 }
 
 function $handleArrowDownInCodeBlock(event) {

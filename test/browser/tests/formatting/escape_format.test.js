@@ -179,4 +179,14 @@ test.describe("Escape format", () => {
 
     await assertEditorBlocks(editor, [ "figure:cell", "p:after table" ])
   })
+
+  test("Backspace in an empty paragraph keeps a quote after a table that holds a mention", async ({ editor }) => {
+    const mention = '<action-text-attachment content-type="application/vnd.actiontext.mention" sgid="test-sgid-123" content="&lt;span class=&quot;person&quot;&gt;Alice&lt;/span&gt;">Alice</action-text-attachment>'
+    await editor.setValue(`<table><tr><td>cell</td></tr></table><blockquote><p></p><p>${mention}</p></blockquote>`)
+    await editor.content.locator("blockquote > p").first().click()
+
+    await editor.send("Backspace")
+
+    await expect.poll(() => editor.value()).toContain("test-sgid-123")
+  })
 })
