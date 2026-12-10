@@ -35,4 +35,4 @@ gem "foreman"
 
 gem "capybara", "~> 3.0"
 gem "selenium-webdriver", "~> 4.0"
-gem "cuprite", "~> 0.17"
+gem "cuprite", "~> 1.0"
