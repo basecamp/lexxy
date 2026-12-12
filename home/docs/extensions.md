@@ -49,7 +49,7 @@ item is removed.
 
 This example adds a “Show file name” button to each attachment. Pressing it
 opens a browser alert with the file name. It uses `ActionTextAttachmentNode`,
-which Lexxy already registers, so it does not need a custom node class.
+which Lexxy registers when attachments are enabled.
 
 Load this code as part of your editor setup, before creating editors:
 
@@ -57,6 +57,10 @@ Load this code as part of your editor setup, before creating editors:
 import { ActionTextAttachmentNode, configure, Extension } from "@37signals/lexxy"
 
 class FileNameControls extends Extension {
+  get enabled() {
+    return this.editorElement.supportsAttachments
+  }
+
   get nodeControls() {
     return [ {
       node: ActionTextAttachmentNode,
