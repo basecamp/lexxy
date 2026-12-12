@@ -27,7 +27,8 @@ test.describe("Clicking just below an attachment", () => {
     await clickJustBelow(page, editor.content.locator("figure.attachment"))
     await editor.send("Typed")
 
-    await expect(editor.content).toContainText("Typed")
+    await expect(editor.content.locator("p").last()).toHaveText("Typed")
+    await expect(editor.content.locator("p").first()).toHaveText("Plain text")
   })
 })
 
