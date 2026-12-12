@@ -25,6 +25,7 @@ import { isAttachmentSpacerTextNode, isEditorFocused } from "../helpers/lexical_
 import { ListenerBin, registerEventListener } from "../helpers/listener_helper"
 import LexicalToolbar from "./toolbar"
 import HeadingDropdown from "./dropdown/heading"
+import AriaAttributes from "../editor/aria_attributes"
 import Configuration from "../editor/configuration"
 import Contents from "../editor/contents"
 import Clipboard from "../editor/clipboard"
@@ -70,8 +71,8 @@ export class LexicalEditorElement extends HTMLElement {
   #disposables = []
   #historyState = { undo: false, redo: false }
 
+  #ariaAttributes = new AriaAttributes(this)
   #validity = new Map()
-  #validationAttempted = false
   #validationTextArea = document.createElement("textarea")
   #uploadRequests
   #liveRegion
@@ -96,7 +97,7 @@ export class LexicalEditorElement extends HTMLElement {
     this.editor = this.#createEditor()
     this.#hasLiveEditor = true
     this.#disposables.push(this.editor)
-    this.#disposables.push(this.#listeners)
+    this.#disposables.push(this.#ariaAttributes, this.#listeners)
 
     this.contents = new Contents(this)
     this.#disposables.push(this.contents)
@@ -162,13 +163,12 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   requiredChangedCallback() {
-    if (this.editorContentElement) this.#synchronizeAriaAttribute("aria-required")
+    this.#ariaAttributes.refreshRequired()
     if (this.isConnected) this.#requestValidityRefresh()
   }
 
   formResetCallback() {
-    this.#validationAttempted = false
-    this.#synchronizeAriaAttribute("aria-invalid")
+    this.#ariaAttributes.resetValidation()
     this.value = this.#initialValue
     this.editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined)
   }
@@ -485,7 +485,6 @@ export class LexicalEditorElement extends HTMLElement {
     this.#registerFileAcceptFilter()
     this.#attachDebugHooks()
     this.#attachToolbar()
-    this.#observeAriaAttributes()
 
     this.#setInternalFormValue(this.value, { suppressEvent: true })
     this.#synchronizeWithChanges()
@@ -502,8 +501,9 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   #createEditor() {
-    this.#removeCachedEditorContentElement()
+    const cachedContentElement = this.#removeCachedEditorContentElement()
     this.editorContentElement ||= this.#createEditorContentElement()
+    this.#ariaAttributes.connect(this.editorContentElement, { cachedContentElement })
     this.appendChild(this.editorContentElement)
 
     const editor = buildEditorFromExtensions({
@@ -556,7 +556,9 @@ export class LexicalEditorElement extends HTMLElement {
   // A restored Turbo snapshot carries the content element the cached page had built,
   // with its stale content and state. Start from a fresh one instead.
   #removeCachedEditorContentElement() {
-    this.querySelector(":scope > .lexxy-editor__content")?.remove()
+    const cachedContentElement = this.querySelector(":scope > .lexxy-editor__content")
+    cachedContentElement?.remove()
+    return cachedContentElement
   }
 
   #createEditorContentElement() {
@@ -565,14 +567,8 @@ export class LexicalEditorElement extends HTMLElement {
       classList: "lexxy-editor__content",
       contenteditable: true,
       role: "textbox",
-      "aria-multiline": this.supportsMultiLine,
-      "aria-required": this.required,
-      "aria-invalid": false,
-      "aria-label": this.#labelText,
       placeholder: this.getAttribute("placeholder")
     })
-
-    this.#ariaAttributes.forEach(attribute => editorContentElement.setAttribute(attribute.name, attribute.value))
 
     this.#transferAttributeToContentEditable(editorContentElement, "autocapitalize")
     this.#transferAttributeToContentEditable(editorContentElement, "tabindex", { defaultValue: 0, removeSource: true })
@@ -590,54 +586,6 @@ export class LexicalEditorElement extends HTMLElement {
     }
 
     if (removeSource) this.removeAttribute(qualifiedName)
-  }
-
-  get #labelText() {
-    return Array.from(this.internals.labels).map(label => label.textContent).join(" ")
-  }
-
-  get #ariaAttributes() {
-    return Array.from(this.attributes).filter(attribute => attribute.name.startsWith("aria-"))
-  }
-
-  #observeAriaAttributes() {
-    const observer = new MutationObserver(mutations => {
-      for (const { attributeName } of mutations) {
-        if (attributeName.startsWith("aria-")) {
-          this.#synchronizeAriaAttribute(attributeName)
-        } else if (attributeName === "single-line") {
-          this.#synchronizeAriaAttribute("aria-multiline")
-        }
-      }
-    })
-    observer.observe(this, { attributes: true })
-
-    this.#listeners.track(
-      () => observer.disconnect(),
-      registerEventListener(this, "invalid", () => {
-        this.#validationAttempted = true
-        this.#synchronizeAriaAttribute("aria-invalid")
-      })
-    )
-  }
-
-  #synchronizeAriaAttribute(name) {
-    const value = this.getAttribute(name) ?? this.#defaultAriaValue(name)
-    if (value === null) {
-      this.editorContentElement.removeAttribute(name)
-    } else if (this.editorContentElement.getAttribute(name) !== String(value)) {
-      this.editorContentElement.setAttribute(name, value)
-    }
-  }
-
-  #defaultAriaValue(name) {
-    switch (name) {
-      case "aria-label": return this.#labelText
-      case "aria-required": return this.required
-      case "aria-multiline": return this.supportsMultiLine
-      case "aria-invalid": return this.#validationAttempted && !this.validity.valid
-      default: return null
-    }
   }
 
   #setInternalFormValue(html, { suppressEvent = false } = {}) {
@@ -689,9 +637,7 @@ export class LexicalEditorElement extends HTMLElement {
     this.#refreshInternalValidity()
     const { validity, message } = this.#calculateValidity()
     this.internals.setValidity(validity, message, this.editorContentElement ?? undefined)
-    if (this.editorContentElement) {
-      this.#synchronizeAriaAttribute("aria-invalid")
-    }
+    this.#ariaAttributes.refreshValidity()
   }
 
   #refreshInternalValidity() {
@@ -1016,7 +962,7 @@ export class LexicalEditorElement extends HTMLElement {
 
   #reset() {
     this.#dispose()
-    this.#resetValidity()
+    this.#validity.clear()
     this.#uploadRequests?.clear()
     this.editorContentElement?.remove()
     this.editorContentElement = null
@@ -1046,11 +992,6 @@ export class LexicalEditorElement extends HTMLElement {
     this.disconnectedCallback()
     this.valueBeforeDisconnect = null
     this.connectedCallback()
-  }
-
-  #resetValidity() {
-    this.#validity = new Map()
-    this.#validationAttempted = false
   }
 }
 
