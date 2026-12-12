@@ -505,7 +505,7 @@ export class LexicalEditorElement extends HTMLElement {
   #createEditor() {
     this.#removeCachedEditorContentElement()
     this.editorContentElement ||= this.#createEditorContentElement()
-    this.#moveAriaAttributes(this.getAttributeNames().filter(name => name.startsWith("aria-")))
+    this.#moveAriaAttributes(this.getAttributeNames().filter(isTextboxAriaAttribute))
     for (const name of this.#ariaOverrides.keys()) this.#synchronizeAriaAttribute(name)
     this.appendChild(this.editorContentElement)
 
@@ -569,7 +569,7 @@ export class LexicalEditorElement extends HTMLElement {
   #restoreAriaOverrides(serialized) {
     try {
       for (const [ name, value ] of Object.entries(JSON.parse(serialized))) {
-        if (/^aria-[a-z][a-z-]*$/.test(name) && typeof value === "string") this.#ariaOverrides.set(name, value)
+        if (isTextboxAriaAttribute(name) && typeof value === "string") this.#ariaOverrides.set(name, value)
       }
     } catch {
       // Ignore invalid snapshot metadata.
@@ -635,7 +635,7 @@ export class LexicalEditorElement extends HTMLElement {
   #observeAriaAttributes() {
     const observer = new MutationObserver(mutations => {
       const names = new Set(mutations.map(({ attributeName }) => attributeName))
-      const ariaNames = [ ...names ].filter(name => name.startsWith("aria-"))
+      const ariaNames = [ ...names ].filter(isTextboxAriaAttribute)
       if (ariaNames.length) {
         this.#moveAriaAttributes(ariaNames)
         observer.takeRecords() // Ignore the host removals made by the transfer.
@@ -1158,4 +1158,9 @@ function $adoptFormatOfCaret() {
   const node = selection.anchor.getNode()
   if (selection.format !== node.getFormat()) selection.setFormat(node.getFormat())
   if (selection.style !== node.getStyle()) selection.setStyle(node.getStyle())
+}
+
+function isTextboxAriaAttribute(name) {
+  // aria-hidden covers the whole editor, including controls outside the textbox.
+  return /^aria-[a-z][a-z-]*$/.test(name) && name !== "aria-hidden"
 }

@@ -166,7 +166,7 @@ An explicit `aria-invalid` takes precedence over Lexxy's automatic state. When y
 
 ### ARIA attributes and defaults
 
-Lexxy moves `aria-*` attributes from `<lexxy-editor>` to the textbox inside it. You can set them in HTML or update them with `setAttribute` after the editor connects.
+Lexxy moves `aria-*` attributes from `<lexxy-editor>` to the textbox inside it. It keeps `aria-hidden` on the editor so it applies to the whole editor, including the toolbar. You can set these attributes in HTML or update them with `setAttribute` after the editor connects.
 
 Set an attribute to an empty string on `<lexxy-editor>` to clear it. Lexxy restores its default where applicable, such as the associated `<label>` for `aria-label` or the form control's required state for `aria-required`.
 

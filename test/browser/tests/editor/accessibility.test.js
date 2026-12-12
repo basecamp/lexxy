@@ -35,6 +35,19 @@ test.describe("Editor accessibility", () => {
     await expect(editor.content).not.toHaveAttribute("aria-description")
   })
 
+  test("hides the entire editor from assistive technology when the host is hidden", async ({ editor }) => {
+    const toolbar = editor.locator.getByRole("toolbar")
+    await expect(toolbar).toHaveCount(1)
+
+    await editor.locator.evaluate(element => element.setAttribute("aria-hidden", "true"))
+    await expect(toolbar).toHaveCount(0)
+    await expect(editor.locator.getByRole("textbox")).toHaveCount(0)
+
+    await editor.locator.evaluate(element => element.removeAttribute("aria-hidden"))
+    await expect(toolbar).toHaveCount(1)
+    await expect(editor.locator.getByRole("textbox")).toHaveAccessibleName("Compose")
+  })
+
   test("exposes single-line editing as a single-line textbox", async ({ page, editor }) => {
     await page.goto("/single-line.html")
     await editor.waitForConnected()
