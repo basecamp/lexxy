@@ -70,6 +70,7 @@ export class LexicalEditorElement extends HTMLElement {
   #disposables = []
   #historyState = { undo: false, redo: false }
 
+  #ariaOverrides = new Map()
   #validity = new Map()
   #validationAttempted = false
   #validationTextArea = document.createElement("textarea")
@@ -504,6 +505,8 @@ export class LexicalEditorElement extends HTMLElement {
   #createEditor() {
     this.#removeCachedEditorContentElement()
     this.editorContentElement ||= this.#createEditorContentElement()
+    this.#moveAriaAttributes(this.getAttributeNames().filter(name => name.startsWith("aria-")))
+    for (const name of this.#ariaOverrides.keys()) this.#synchronizeAriaAttribute(name)
     this.appendChild(this.editorContentElement)
 
     const editor = buildEditorFromExtensions({
@@ -556,7 +559,21 @@ export class LexicalEditorElement extends HTMLElement {
   // A restored Turbo snapshot carries the content element the cached page had built,
   // with its stale content and state. Start from a fresh one instead.
   #removeCachedEditorContentElement() {
-    this.querySelector(":scope > .lexxy-editor__content")?.remove()
+    const cachedContent = this.querySelector(":scope > .lexxy-editor__content")
+    if (cachedContent?.dataset.lexxyAriaOverrides) {
+      this.#restoreAriaOverrides(cachedContent.dataset.lexxyAriaOverrides)
+    }
+    cachedContent?.remove()
+  }
+
+  #restoreAriaOverrides(serialized) {
+    try {
+      for (const [ name, value ] of Object.entries(JSON.parse(serialized))) {
+        if (/^aria-[a-z][a-z-]*$/.test(name) && typeof value === "string") this.#ariaOverrides.set(name, value)
+      }
+    } catch {
+      // Ignore invalid snapshot metadata.
+    }
   }
 
   #createEditorContentElement() {
@@ -571,8 +588,6 @@ export class LexicalEditorElement extends HTMLElement {
       "aria-label": this.#labelText,
       placeholder: this.getAttribute("placeholder")
     })
-
-    this.#ariaAttributes.forEach(attribute => editorContentElement.setAttribute(attribute.name, attribute.value))
 
     this.#transferAttributeToContentEditable(editorContentElement, "autocapitalize")
     this.#transferAttributeToContentEditable(editorContentElement, "tabindex", { defaultValue: 0, removeSource: true })
@@ -596,19 +611,36 @@ export class LexicalEditorElement extends HTMLElement {
     return Array.from(this.internals.labels).map(label => label.textContent).join(" ")
   }
 
-  get #ariaAttributes() {
-    return Array.from(this.attributes).filter(attribute => attribute.name.startsWith("aria-"))
+  #moveAriaAttributes(names) {
+    for (const name of names) {
+      const value = this.getAttribute(name)
+      if (value) {
+        this.#ariaOverrides.set(name, value)
+      } else {
+        this.#ariaOverrides.delete(name)
+      }
+      this.#synchronizeAriaAttribute(name)
+      this.removeAttribute(name)
+    }
+
+    // Turbo snapshots clone the DOM, so retain authored overrides separately
+    // from the attributes Lexxy sets while the editor is in use.
+    if (this.#ariaOverrides.size) {
+      this.editorContentElement.dataset.lexxyAriaOverrides = JSON.stringify(Object.fromEntries(this.#ariaOverrides))
+    } else {
+      delete this.editorContentElement.dataset.lexxyAriaOverrides
+    }
   }
 
   #observeAriaAttributes() {
     const observer = new MutationObserver(mutations => {
-      for (const { attributeName } of mutations) {
-        if (attributeName.startsWith("aria-")) {
-          this.#synchronizeAriaAttribute(attributeName)
-        } else if (attributeName === "single-line") {
-          this.#synchronizeAriaAttribute("aria-multiline")
-        }
+      const names = new Set(mutations.map(({ attributeName }) => attributeName))
+      const ariaNames = [ ...names ].filter(name => name.startsWith("aria-"))
+      if (ariaNames.length) {
+        this.#moveAriaAttributes(ariaNames)
+        observer.takeRecords() // Ignore the host removals made by the transfer.
       }
+      if (names.has("single-line")) this.#synchronizeAriaAttribute("aria-multiline")
     })
     observer.observe(this, { attributes: true })
 
@@ -622,7 +654,7 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   #synchronizeAriaAttribute(name) {
-    const value = this.getAttribute(name) ?? this.#defaultAriaValue(name)
+    const value = this.#ariaOverrides.get(name) ?? this.#defaultAriaValue(name)
     if (value === null) {
       this.editorContentElement.removeAttribute(name)
     } else if (this.editorContentElement.getAttribute(name) !== String(value)) {
