@@ -22,7 +22,7 @@ export class AttachmentToolbar extends HTMLElement {
   #controls
   #controlsContainer
   #buttonGroup
-  #selected = false
+  #isSelected = false
   #reflowObserver = new ResizeObserver(() => this.#updatePosition())
   #presentationObserver = new MutationObserver(() => this.#refresh())
   #observedElement = null
@@ -136,7 +136,7 @@ export class AttachmentToolbar extends HTMLElement {
   }
 
   #removeSelectedNode() {
-    if (this.#hasSelectedNode) {
+    if (this.#isSelected) {
       const editor = this.#editor
       editor.update(() => $getNodeByKey(this.#currentNodeKey)?.remove(), {
         onUpdate: () => editor.focus()
@@ -144,12 +144,8 @@ export class AttachmentToolbar extends HTMLElement {
     }
   }
 
-  get #hasSelectedNode() {
-    return this.#selected
-  }
-
   #selectBoundNode() {
-    if (this.#boundNodeKey && !this.#selected) {
+    if (this.#boundNodeKey && !this.#isSelected) {
       this.#editor.update(() => {
         const node = $getNodeByKey(this.#boundNodeKey)
         if (typeof node?.label === "string" && !$singleSelectedNode()?.is(node)) $setSelection($createNodeSelectionWith(node))
@@ -223,13 +219,10 @@ export class AttachmentToolbar extends HTMLElement {
 
   #updateForSelection(target, { contentChanged }) {
     if (this.#boundNodeKey) {
-      if (target?.key === this.#boundNodeKey) {
-        if (this.#selected) {
-          if (contentChanged) this.#updatePosition()
-        } else {
-          this.#show(this.#boundNodeKey)
-        }
-      } else if (this.#selected) {
+      const isBoundNodeSelected = target?.key === this.#boundNodeKey
+      if (isBoundNodeSelected && !this.#isSelected) {
+        this.#show(this.#boundNodeKey)
+      } else if (!isBoundNodeSelected && this.#isSelected) {
         this.#hide()
       } else if (contentChanged) {
         this.#updatePosition()
@@ -243,7 +236,7 @@ export class AttachmentToolbar extends HTMLElement {
 
   #show(nodeKey) {
     this.#currentNodeKey = nodeKey
-    this.#selected = true
+    this.#isSelected = true
     this.role = "toolbar"
     this.toggleAttribute("data-selected", true)
     this.#buttonGroup.hidden = false
@@ -414,7 +407,7 @@ export class AttachmentToolbar extends HTMLElement {
   }
 
   #hide() {
-    this.#selected = false
+    this.#isSelected = false
     this.toggleAttribute("data-selected", false)
     this.#buttonGroup.hidden = true
     if (this.#boundNodeKey) {
@@ -443,7 +436,7 @@ export class AttachmentToolbar extends HTMLElement {
       if (!this.#editor.isEditable() && event.target === this.#editor.getRootElement()) {
         if (this.#focusToolbarOnAltF10(event)) {
           event.stopPropagation()
-        } else if (this.#hasSelectedNode && event.key === "Tab" && !event.shiftKey && this.#editorElement.captionEditor.open(this.#currentNodeKey)) {
+        } else if (this.#isSelected && event.key === "Tab" && !event.shiftKey && this.#editorElement.captionEditor.open(this.#currentNodeKey)) {
           event.preventDefault()
         }
       }
@@ -451,7 +444,7 @@ export class AttachmentToolbar extends HTMLElement {
   }
 
   #focusToolbarOnAltF10 = (event) => {
-    if (this.#hasSelectedNode && event.altKey && event.key === "F10") {
+    if (this.#isSelected && event.altKey && event.key === "F10") {
       event.preventDefault()
       const button = this.#buttons.find(isActiveAndVisible)
       if (button) {
