@@ -347,202 +347,202 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@lexical/a11y@0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/a11y/-/a11y-0.53.0.tgz#8d14dea631885a82a79f419c1b6d02a35ddba45a"
-  integrity sha512-Xmi6TDF7mkhxYMO7GNN1G5mgdNRN5mMKcvMk7zIWnteXIuBJ4li5LgYXDvnCfYU/qrkocIBQhlJNqaiXzvtktA==
+"@lexical/a11y@0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/a11y/-/a11y-0.54.0.tgz#4080ceb68be1830449acff9eb8a14db20aa2bfe2"
+  integrity sha512-8EwNRqtJH4mjO3N80d8v9Dvjq9E5k2LyGW50qRSIS8rSJ43SES3yJXU6SoQ+DttBa3oPqaNXgZioev1nhHc7fw==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/clipboard@0.53.0", "@lexical/clipboard@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/clipboard/-/clipboard-0.53.0.tgz#534f8e32be88da6d0862b687f55720d6bd2fa16f"
-  integrity sha512-QkSu7wiLtiNCoHBJzdcwmAD91Xz+Q29gPHcLwgk6NqTk255KBhqMEV2KHa87sJKHU4zBQMmhc52QkoaU3GkDxA==
+"@lexical/clipboard@0.54.0", "@lexical/clipboard@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/clipboard/-/clipboard-0.54.0.tgz#c4085d54c1a5b35dd5674b181b9430c271bd5a64"
+  integrity sha512-VupGunOxipYTzjBDS4xPveFtQn1ooOuVpDuIoP8V6S44BZ68aHZssX92PuBFwZQUR4IPsGo3Fl3k4xnfpL3Pjw==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    "@lexical/html" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/list" "0.53.0"
-    "@lexical/selection" "0.53.0"
-    "@lexical/utils" "0.53.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/html" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/list" "0.54.0"
+    "@lexical/selection" "0.54.0"
+    "@lexical/utils" "0.54.0"
     "@types/trusted-types" "^2.0.7"
-    lexical "0.53.0"
+    lexical "0.54.0"
 
-"@lexical/code-core@0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/code-core/-/code-core-0.53.0.tgz#8326660fad6614a64f47de73f9d57efc51f6af24"
-  integrity sha512-u684OEtS6lb5IQKeFFAPlNfWhdcnKi2ZctOEgK5o2rHd01FF0pG/J57gbTzcpwnyfw98s6c5SnBuxTAXA7EWsA==
+"@lexical/code-core@0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/code-core/-/code-core-0.54.0.tgz#fea24aa1add6c3b8fc2fe54f46d57fa43cb39f73"
+  integrity sha512-qJDJ/NkNY3VaENyTSH5Q6kjSfXYpwKRFk0xYC9zwjudRU5x73hYTeN+jJR+06OdX9bD81LmkZuMIMNTTEzMpNA==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    "@lexical/html" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/html" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/code-prism@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/code-prism/-/code-prism-0.53.0.tgz#44a2c21517fc3bee5633a6feaf69de3fedb5a363"
-  integrity sha512-avnEKuFNdO8GGH3txAnO78hgIeVMCgzBx9vu2ZSCKHu3t2JYAKi8ztC4YplxDdqAJA8DV7sJBrqnwrxysA5fFA==
+"@lexical/code-prism@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/code-prism/-/code-prism-0.54.0.tgz#018405043e599879a1383512632424c26b1ee20c"
+  integrity sha512-bW2tKeuXaizBicBDA1PEdfiqUlzyg1t1ZoVx52KIgrp9apu/SmxIBpnc2K7r0vmywmhwsWeojSQ5RLze1uSxKQ==
   dependencies:
-    "@lexical/code-core" "0.53.0"
-    "@lexical/extension" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/code-core" "0.54.0"
+    "@lexical/extension" "0.54.0"
+    lexical "0.54.0"
     prismjs "^1.30.0"
 
-"@lexical/code@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/code/-/code-0.53.0.tgz#bd6c073b6ba61b0ac3ed34b1b4c61c7ab712c2d9"
-  integrity sha512-j27qAWUQJ5NTKwfq9NaBwuM5ljC85zmrOUGqSmmSCxlatoA/P7WmK7BEk2zvI3pxC0drY0RvjnXQ6xy79a08VA==
+"@lexical/code@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/code/-/code-0.54.0.tgz#63c3eec1ff4ba44f0ed82a57a7385ada97700976"
+  integrity sha512-+fob1Rlj6Zc77saEDsT9rOuf+FfUs5DIPaKnrCQA79IO7zhcdtivawRc3dziqvnYFlsgpOhUMUwFZZeUOHGxeQ==
   dependencies:
-    "@lexical/code-core" "0.53.0"
-    "@lexical/extension" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/code-core" "0.54.0"
+    "@lexical/extension" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/dragon@0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/dragon/-/dragon-0.53.0.tgz#be03e5e8e05fb7981e9f889ffeaddf062cf8874e"
-  integrity sha512-pulm9Nwg7Cl0tvrJesWGyRFVjUgs0C4gKJ/IBnssYAMP1Sk2Y4vVn5Bw0YJ75ChHa76VNPajUn7jDhLW9BWD2A==
+"@lexical/dragon@0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/dragon/-/dragon-0.54.0.tgz#461c27d95efb0a1c621791791e2d5fa761e3286d"
+  integrity sha512-zjmA0BnqznyGh2ZXsiF8DDoICOAbPxIMNAJybagv5lJNEC0/6AQ8raQd21ne9nR4A7yYW0WuRwpFp6evEJfJQg==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/extension" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/extension@0.53.0", "@lexical/extension@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/extension/-/extension-0.53.0.tgz#a99da8e6e3ec2611d7d096949a8a63123b01e163"
-  integrity sha512-+qjF79P6sBCggg/A5jmQRfQK8CEIXiUK7ndWcbm5m6y/ZOafakBhcjj2yfaxxnM+zPrvj7GZeyHbGpc6/lXENQ==
+"@lexical/extension@0.54.0", "@lexical/extension@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/extension/-/extension-0.54.0.tgz#e99753997f7b826be3797fca2caa8491c3ff4a37"
+  integrity sha512-nlRfsVIHPPrabriuXB+mTE873UezYYc8ApPgXna4PKXh5KfB3VpAv5C/7CeCVdWGs6Cz+Xw7LaBCXeF8TLC9RA==
   dependencies:
-    "@lexical/internal" "0.53.0"
-    "@lexical/utils" "0.53.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/utils" "0.54.0"
     "@preact/signals-core" "^1.14.4"
-    lexical "0.53.0"
+    lexical "0.54.0"
 
-"@lexical/history@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/history/-/history-0.53.0.tgz#4521803812b465121a6e4bd2fdd35e4de7d3f6fe"
-  integrity sha512-MyNM9jSVLlloKTrka+3X6tRtjAruzsSKkvezq/R/mvsjlXoxLW/6bi4QE0RZtba8Ma4ZwZs6/gpmN4O1P9T+EQ==
+"@lexical/history@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/history/-/history-0.54.0.tgz#6637ba61224aece781788ef8bebb5a8876224fdd"
+  integrity sha512-g8s8bL/5UOP9icrfzGkHJy3Dqwg4Nr8LS2mGAog1He1rkY0XOztv9YCkigky0bEl9YJ2rHocn+JPeRBem6rtiw==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/html@0.53.0", "@lexical/html@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/html/-/html-0.53.0.tgz#7ff8a3da3f23ba25b49402a0c063e09d573830fe"
-  integrity sha512-QTA+r1+7UleNFb3puIBEp2ENL3Qw4VMayYKO0hoDpr+adyzUNZapIlVVkB4no4Bc4ei5wt9EJK7r4g0G1lfEAw==
+"@lexical/html@0.54.0", "@lexical/html@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/html/-/html-0.54.0.tgz#88783d448fecbfc296167b5fc471ef9014d205b8"
+  integrity sha512-cRtVu/QIlGJBJV26UaBjSXoW5wr1W3hoBgOYlMUfHgi0cihLzcMpo2FvJ6dmtkYcW3ASrf9QzSTIIeavk0pGKw==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/selection" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/selection" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/internal@0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/internal/-/internal-0.53.0.tgz#47fa7db65aed5a95f37297299a72c12611c471d0"
-  integrity sha512-ORSbMXwae0X1SeSsqywx9Lw0Bf8/rJNZzKdQp6uMVGGwgM6Ul+cCAjsKYlG7cnhJILJwYoi2a5+ZK4Y+KFAxlg==
+"@lexical/internal@0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/internal/-/internal-0.54.0.tgz#cf05c8cd7578e6e31ccb3cfbd27a050e0d03995a"
+  integrity sha512-Ff8khGK84sTcuFaRLB4A08sXFg26abucxHYK8ZBX4Biu3KqsqZrQ3K5LvAtRu1gTyeBTmXMcw9CwZ9bMoRRSNQ==
 
-"@lexical/link@0.53.0", "@lexical/link@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/link/-/link-0.53.0.tgz#1eaba212338a44ebaaeada8096dba3d69bb4c8c3"
-  integrity sha512-2oEeCTzwtN3EGPN+RcCdorWDn1WuC8GWKl1kWUdbUtJyEqjLtOj97dY1uSPFA+i6BxlDQoUjkl4H+UUfjgJfYw==
+"@lexical/link@0.54.0", "@lexical/link@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/link/-/link-0.54.0.tgz#3b51413c3e08d4aa71df8b8e5f49d631c122fdb9"
+  integrity sha512-bw+y+LGUeRcAfNj5oO6DSSucGggYJbXlLwMXMbWK67xrPWV2cypLbFH4ASw5g4VYaWa5RrakET60HyVzA4UXkQ==
   dependencies:
-    "@lexical/a11y" "0.53.0"
-    "@lexical/extension" "0.53.0"
-    "@lexical/html" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/a11y" "0.54.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/html" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/list@0.53.0", "@lexical/list@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/list/-/list-0.53.0.tgz#8e5c0c9295565d21f1477b36594b25b783a58886"
-  integrity sha512-wW+ufz4W40v+/fk2F98yxS8fXfmP1qOrEf5EPCmmV+lqxZ3FEPgN0JwPv8XUPF6/IaC8SyndT9eZgf4mJ1HCrQ==
+"@lexical/list@0.54.0", "@lexical/list@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/list/-/list-0.54.0.tgz#6527e7d3a9e5107aa342c91c825e0cfb7d35f102"
+  integrity sha512-DFcqf0w89mqzTCbHh/i/Hy06d76GslJaV8Y2+viOQvaL/HdGIM6HYDFqGwtN1dG/jQ+LUpheNOjh7fVfAM3mMg==
   dependencies:
-    "@lexical/extension" "0.53.0"
-    "@lexical/html" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/html" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/markdown@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/markdown/-/markdown-0.53.0.tgz#ab3e1ba05532ec6224ca35312d246318912bf258"
-  integrity sha512-kQ/MlE/zaG2k5NtO+15QIOVPbDO9vwfW4JpNXads2fM2v4qQVjdvuEq+Elm6CjwVz/L7fDjT2JgUjg/Ozkpqkw==
+"@lexical/markdown@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/markdown/-/markdown-0.54.0.tgz#a662edc478daf1340e781301d393aad271d228be"
+  integrity sha512-gEBocPEOkTKXt2oXORhQ23N8Z0okoOnqV59fDvhX7+vavIXx/MvZZKaDjfXrbHCCljpBNbHMLaTK8UnA3Iugtw==
   dependencies:
-    "@lexical/code-core" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/link" "0.53.0"
-    "@lexical/list" "0.53.0"
-    "@lexical/rich-text" "0.53.0"
-    "@lexical/selection" "0.53.0"
-    "@lexical/text" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/code-core" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/link" "0.54.0"
+    "@lexical/list" "0.54.0"
+    "@lexical/rich-text" "0.54.0"
+    "@lexical/selection" "0.54.0"
+    "@lexical/text" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/plain-text@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/plain-text/-/plain-text-0.53.0.tgz#e2b5e71a1abeeb64961a2c6660fc310c313efa35"
-  integrity sha512-5I1scAnq5Wc6l9a/aFOXuEyw7QA5pFMawD1ATmghI7ybGNciM7iODJTCrZK96RueBs3odpzLtEX2mjwy/PhovQ==
+"@lexical/plain-text@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/plain-text/-/plain-text-0.54.0.tgz#fd03864d75eb481a5cc418bff401e94f27579e32"
+  integrity sha512-GgyeIPz0+cK2ayYlLkrf6gJUipVQnUIasbskcKK9/UeaWMeTkmYYUjCxed6DefsPDAlGQr+oxnhGrj32lWMrrA==
   dependencies:
-    "@lexical/clipboard" "0.53.0"
-    "@lexical/dragon" "0.53.0"
-    "@lexical/extension" "0.53.0"
-    "@lexical/selection" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/clipboard" "0.54.0"
+    "@lexical/dragon" "0.54.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/selection" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/rich-text@0.53.0", "@lexical/rich-text@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/rich-text/-/rich-text-0.53.0.tgz#c26082383951227d1fe8632581bbfa5e2ab4f46e"
-  integrity sha512-Hz7Ari2IbuY/BEO/Q4wMToPClvOCjEoKSNdhFCJePDfdnGUVSMOXLl4SGvKgC7aQB302Pc5hTysLPuS8XwxlSw==
+"@lexical/rich-text@0.54.0", "@lexical/rich-text@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/rich-text/-/rich-text-0.54.0.tgz#240766b3596777e251514720e4e1f121a783b89c"
+  integrity sha512-A18YnTvhQ+KXsYM7O8/9bGFaqP+IOSL75PWy0+Fr81ukGaLysum7jXd17ECSxDg4SOy19v/SjFI4HvVGOtLyPg==
   dependencies:
-    "@lexical/a11y" "0.53.0"
-    "@lexical/clipboard" "0.53.0"
-    "@lexical/dragon" "0.53.0"
-    "@lexical/extension" "0.53.0"
-    "@lexical/html" "0.53.0"
-    "@lexical/selection" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/a11y" "0.54.0"
+    "@lexical/clipboard" "0.54.0"
+    "@lexical/dragon" "0.54.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/html" "0.54.0"
+    "@lexical/selection" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/selection@0.53.0", "@lexical/selection@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/selection/-/selection-0.53.0.tgz#35111a70cb3181c82da9581a727860eef1534d4e"
-  integrity sha512-K7yTg/7PRZTKZ8UzzTC1tme4WEAz39vg4MqteHqrspmXFM3OubTXcANdXZFvMyzTDJ7g3sIoDkjD73kroDvO2Q==
+"@lexical/selection@0.54.0", "@lexical/selection@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/selection/-/selection-0.54.0.tgz#85f6ef49e2f4de967937627a1450e06f3fccb463"
+  integrity sha512-u7wWMI3qtc+mlgRItzJQ5w+wIb4782HUkq9XCLxzBj3ptIg/re6hzSAtHjAitjSV1a2g1NE8WBgQjTtk7VfpEw==
   dependencies:
-    "@lexical/internal" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/internal" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/table@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/table/-/table-0.53.0.tgz#5bc756e87400d060e403b6ef97ae6fa3a3b2d98c"
-  integrity sha512-He2dAALEW7yvAon0t56m0tMF/oDYX/llHPM+oRc/BvAzpRkkFuV/0oGkJNoEZ1TFvK7tT0OSme0kYW3TLI2FZw==
+"@lexical/table@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/table/-/table-0.54.0.tgz#d5dd54d95f812639a13d3d8966ed252f102fd7b4"
+  integrity sha512-5LKpT8fXDjkVlqDVig7nHXf5TUWfof0bmB8ixFuQIjOKTCZmdFLbz4uV7/mtk6Xz3dUpCe7bXhvreIBhHPd1bA==
   dependencies:
-    "@lexical/clipboard" "0.53.0"
-    "@lexical/extension" "0.53.0"
-    "@lexical/html" "0.53.0"
-    "@lexical/internal" "0.53.0"
-    "@lexical/utils" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/clipboard" "0.54.0"
+    "@lexical/extension" "0.54.0"
+    "@lexical/html" "0.54.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/utils" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/text@0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/text/-/text-0.53.0.tgz#053de7e15b69837ec3ebc74293f258b276f91483"
-  integrity sha512-s0zWuQZH7MMl0tNb9qs+GptTv1459lBzsYV7UrrsPVuvD1otHgw3qE9rCSkv2C5oXkTy8MR7t14dFIgqybJhBQ==
+"@lexical/text@0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/text/-/text-0.54.0.tgz#5cc0c757634824ff2dde2ec5602ff1b39c3c4ee1"
+  integrity sha512-pkKo3YkosEFHvD5gJVrzlU2mM34nCXyrihZlAQKfgpQ7i7ikWHpTAHmXppolRtMLwNV8a+0wrewPC8sUPmHmuQ==
   dependencies:
-    "@lexical/internal" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/internal" "0.54.0"
+    lexical "0.54.0"
 
-"@lexical/utils@0.53.0", "@lexical/utils@^0.53.0":
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/@lexical/utils/-/utils-0.53.0.tgz#70576a24ad6dd0ceced91455cd98279ac0a51b1c"
-  integrity sha512-Uq+zEWPnX0eZqRw0gTe3NuPOduePHVmP0dQ3jyoi8JIN3HIQOIn5yTFGejX8j4M3RcYXwgsm89pNWflNWV/8tw==
+"@lexical/utils@0.54.0", "@lexical/utils@^0.54.0":
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/@lexical/utils/-/utils-0.54.0.tgz#ceeabc724c610cb4685d0e6faabac91965e92d5f"
+  integrity sha512-VxW2iyWFaeEv2f9gRXR5QkDmvFwGhS55so06FHPHnVTaIDsN8YRkYVrTkl+HMN4jZcThXl7MPrkCbGl5xt2niA==
   dependencies:
-    "@lexical/internal" "0.53.0"
-    "@lexical/selection" "0.53.0"
-    lexical "0.53.0"
+    "@lexical/internal" "0.54.0"
+    "@lexical/selection" "0.54.0"
+    lexical "0.54.0"
 
 "@mdn/browser-compat-data@^5.6.19":
   version "5.7.6"
@@ -1709,12 +1709,12 @@ levn@^0.4.1:
     prelude-ls "^1.2.1"
     type-check "~0.4.0"
 
-lexical@0.53.0, lexical@^0.53.0:
-  version "0.53.0"
-  resolved "https://registry.yarnpkg.com/lexical/-/lexical-0.53.0.tgz#7ca0ce9f6dbb8d45285b7e56de80567de42c29f8"
-  integrity sha512-yAJJJsIkkfKVemlxC+akk1hJR+P7Zqzch+uTAJ1Wqq6H0o0TkjjaxCyaELd8M9OzWX07f9WOU6RJSyutcVewUw==
+lexical@0.54.0, lexical@^0.54.0:
+  version "0.54.0"
+  resolved "https://registry.yarnpkg.com/lexical/-/lexical-0.54.0.tgz#f78f6073a843b40055cdc4dc42e12cbdc7e0f217"
+  integrity sha512-yXOpv6g/XXxM1OPZHm0mdY3HQTmbDnrCZqvpGIaoACkVTt+jOK1dCMUxIHZFnHLDX1x2oUxzOHdT/wv4mzz5LQ==
   dependencies:
-    "@lexical/internal" "0.53.0"
+    "@lexical/internal" "0.54.0"
 
 locate-path@^6.0.0:
   version "6.0.0"
