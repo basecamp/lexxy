@@ -35,9 +35,9 @@
       editor.setAttribute("aria-description", "Updated description")
     })
     document.querySelector("#clear-details").addEventListener("click", () => {
-      editor.removeAttribute("aria-label")
-      editor.removeAttribute("aria-describedby")
-      editor.removeAttribute("aria-description")
+      editor.setAttribute("aria-label", "")
+      editor.setAttribute("aria-describedby", "")
+      editor.setAttribute("aria-description", "")
     })
   </script>
 </body>
