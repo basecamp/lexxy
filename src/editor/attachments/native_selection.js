@@ -91,17 +91,21 @@ export class AttachmentNativeSelection {
     const labelElement = this.#selectionLabelFor(attachmentElement)
     const textNode = labelElement.firstChild
     const text = label || "Attachment"
-    if (textNode.data !== text) {
-      textNode.data = text
+    const visibleLabel = visibleAttachmentLabel(attachmentElement)
+    // Keep an inline selection inside one accessible text node. Selecting to
+    // both boundaries makes NVDA look for the endpoints in enclosing objects.
+    const padding = visibleLabel ? "\u00a0" : ""
+    const paddedText = `${padding}${text}${padding}`
+    if (textNode.data !== paddedText) {
+      textNode.data = paddedText
     }
     if (!this.#activeLabel) {
-      const visibleLabel = visibleAttachmentLabel(attachmentElement)
       const originalAriaHidden = visibleLabel?.ariaHidden
       if (visibleLabel && originalAriaHidden !== "true") visibleLabel.ariaHidden = "true"
       labelElement.ariaHidden = "false"
       this.#activeLabel = { element: labelElement, visibleLabel, originalAriaHidden }
     }
-    return { textNode, start: 0, end: textNode.length }
+    return { textNode, start: padding.length, end: padding.length + text.length }
   }
 
   #clearActiveLabel = () => {
