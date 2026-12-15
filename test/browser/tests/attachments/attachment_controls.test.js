@@ -393,3 +393,20 @@ test("the scrollport clips a control below the table at the scrollport's edge", 
   await expect.poll(controlCenter).toBeGreaterThan(scrollportBottom)
   await expect.poll(canClickControl).toBe(false)
 })
+
+test("page scrolling reveals controls from an editor initialized below the viewport", async ({ page, editor }) => {
+  await page.goto("/attachment-controls.html?table")
+  await editor.waitForConnected()
+  await page.addStyleTag({ content: "body { padding-block-start: 120vh; } .lexxy-editor__content { height: 150px; overflow: auto; }" })
+  await editor.setValue("<table><tbody><tr><td>Cell</td></tr></tbody></table>")
+  await editor.flush()
+
+  const control = page.getByRole("button", { name: "Count rows", exact: true })
+  await expect(control).toBeAttached()
+  const tableEditor = await editor.content.boundingBox()
+  await page.evaluate(top => window.scrollBy(0, top), tableEditor.y)
+  await expect.poll(() => control.evaluate(button => {
+    const rect = button.getBoundingClientRect()
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button
+  })).toBe(true)
+})

@@ -346,32 +346,27 @@ export class AttachmentToolbar extends HTMLElement {
 
   #clipToScrollport(figureElement) {
     const rect = this.getBoundingClientRect()
-    const viewport = this.ownerDocument.documentElement
-    let top = 0
-    let right = viewport.clientWidth
-    let bottom = viewport.clientHeight
-    let left = 0
-    let hasScrollport = false
+    const clip = { top: -Infinity, right: -Infinity, bottom: -Infinity, left: -Infinity }
 
     for (let ancestor = figureElement.parentElement; ancestor !== this.#editorElement; ancestor = ancestor.parentElement) {
       const style = getComputedStyle(ancestor)
       const bounds = ancestor.getBoundingClientRect()
       if (style.overflowY !== "visible") {
         const scrollportTop = bounds.top + ancestor.clientTop
-        top = Math.max(top, scrollportTop)
-        bottom = Math.min(bottom, scrollportTop + ancestor.clientHeight)
-        hasScrollport = true
+        clip.top = Math.max(clip.top, scrollportTop - rect.top)
+        clip.bottom = Math.max(clip.bottom, rect.bottom - scrollportTop - ancestor.clientHeight)
       }
       if (style.overflowX !== "visible") {
         const scrollportLeft = bounds.left + ancestor.clientLeft
-        left = Math.max(left, scrollportLeft)
-        right = Math.min(right, scrollportLeft + ancestor.clientWidth)
-        hasScrollport = true
+        clip.left = Math.max(clip.left, scrollportLeft - rect.left)
+        clip.right = Math.max(clip.right, rect.right - scrollportLeft - ancestor.clientWidth)
       }
     }
 
-    if (hasScrollport) {
-      this.style.clipPath = `inset(${top - rect.top}px ${rect.right - right}px ${rect.bottom - bottom}px ${left - rect.left}px)`
+    const insets = Object.values(clip)
+    if (insets.some(Number.isFinite)) {
+      // An unclipped axis can extend one viewport beyond the node.
+      this.style.clipPath = `inset(${insets.map(inset => Number.isFinite(inset) ? `${inset}px` : "-100vmax").join(" ")})`
     } else {
       this.style.clipPath = "none"
     }
