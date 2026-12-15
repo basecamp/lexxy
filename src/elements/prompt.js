@@ -236,6 +236,11 @@ export class LexicalPromptElement extends HTMLElement {
 
     this.#registerKeyListeners()
     this.#addCursorPositionListener()
+
+    // Typing while the first filter ran didn't reach the lexxy:change listener, so filter again.
+    if (this.#shownFilter !== this.#editorContents.textBackUntil(this.trigger)) {
+      await this.#filterOptions()
+    }
   }
 
   #registerKeyListeners() {
