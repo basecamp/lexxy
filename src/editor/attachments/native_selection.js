@@ -1,4 +1,4 @@
-import { $getNodeByKey, $isDecoratorNode } from "lexical"
+import { $getNodeByKey, $isDecoratorNode, mergeRegister } from "lexical"
 
 import { createElement } from "../../helpers/html_helper"
 import { $selectedLabelledDecoratorNode } from "../../helpers/lexical_helper"
@@ -18,7 +18,12 @@ export class AttachmentNativeSelection {
     this.#listeners.track(
       editor.registerUpdateListener(this.#syncSelection),
       editor.registerRootListener(root => {
-        if (root) return registerEventListener(root, "blur", this.#clearActiveLabel)
+        if (root) {
+          return mergeRegister(
+            registerEventListener(root, "focus", this.#restoreSelection),
+            registerEventListener(root, "blur", this.#clearActiveLabel)
+          )
+        }
       })
     )
   }
@@ -30,6 +35,11 @@ export class AttachmentNativeSelection {
     if (root) {
       root.querySelectorAll("[data-lexxy-selection-label=auxiliary]").forEach(label => label.remove())
     }
+  }
+
+  #restoreSelection = () => {
+    // Reconcile the browser's caret before the update listener selects the label.
+    if (this.#editor.read($selectedLabelledDecoratorNode)) this.#editor.focus()
   }
 
   #syncSelection = ({ editorState, dirtyLeaves }) => {

@@ -39,6 +39,10 @@ export default class LexxyExtension {
   initializeToolbar(_lexxyToolbar) {
   }
 
+  get nodeControls() {
+    return []
+  }
+
   setEditorValidity(flags, message) {
     this.editorElement.setElementValidity(this, flags, message)
   }
