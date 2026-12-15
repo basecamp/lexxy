@@ -318,9 +318,11 @@ export class AttachmentToolbar extends HTMLElement {
       this.style.setProperty("--lexxy-anchor-width", `${rect.width}px`)
       this.style.setProperty("--lexxy-anchor-height", `${rect.height}px`)
       if (this.#controls) {
-        const anchorStyle = getComputedStyle(figureElement)
-        this.#controlsContainer.style.overflow = anchorStyle.overflow
-        this.#controlsContainer.style.borderRadius = anchorStyle.borderRadius
+        if (this.#attachmentActions) {
+          const anchorStyle = getComputedStyle(figureElement)
+          this.#controlsContainer.style.overflow = anchorStyle.overflow
+          this.#controlsContainer.style.borderRadius = anchorStyle.borderRadius
+        }
         for (const placement of this.#controls.placements || []) this.#positionControl(placement)
         this.#clipToScrollport(figureElement)
       }
@@ -344,23 +346,35 @@ export class AttachmentToolbar extends HTMLElement {
 
   #clipToScrollport(figureElement) {
     const rect = this.getBoundingClientRect()
-    const clip = { top: 0, right: 0, bottom: 0, left: 0 }
+    const viewport = this.ownerDocument.documentElement
+    let top = 0
+    let right = viewport.clientWidth
+    let bottom = viewport.clientHeight
+    let left = 0
+    let hasScrollport = false
 
     for (let ancestor = figureElement.parentElement; ancestor !== this.#editorElement; ancestor = ancestor.parentElement) {
       const style = getComputedStyle(ancestor)
       const bounds = ancestor.getBoundingClientRect()
       if (style.overflowY !== "visible") {
-        clip.top = Math.max(clip.top, bounds.top + ancestor.clientTop - rect.top)
-        clip.bottom = Math.max(clip.bottom, rect.bottom - bounds.top - ancestor.clientTop - ancestor.clientHeight)
+        const scrollportTop = bounds.top + ancestor.clientTop
+        top = Math.max(top, scrollportTop)
+        bottom = Math.min(bottom, scrollportTop + ancestor.clientHeight)
+        hasScrollport = true
       }
       if (style.overflowX !== "visible") {
-        clip.left = Math.max(clip.left, bounds.left + ancestor.clientLeft - rect.left)
-        clip.right = Math.max(clip.right, rect.right - bounds.left - ancestor.clientLeft - ancestor.clientWidth)
+        const scrollportLeft = bounds.left + ancestor.clientLeft
+        left = Math.max(left, scrollportLeft)
+        right = Math.min(right, scrollportLeft + ancestor.clientWidth)
+        hasScrollport = true
       }
     }
 
-    this.style.clipPath = Object.values(clip).some(value => value > 0)
-      ? `inset(${clip.top}px ${clip.right}px ${clip.bottom}px ${clip.left}px)` : "none"
+    if (hasScrollport) {
+      this.style.clipPath = `inset(${top - rect.top}px ${rect.right - right}px ${rect.bottom - bottom}px ${left - rect.left}px)`
+    } else {
+      this.style.clipPath = "none"
+    }
   }
 
   #revealControl(element) {

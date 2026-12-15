@@ -362,3 +362,34 @@ test("a control on a table follows edits and keeps its normal keyboard behavior"
   await page.keyboard.press("Enter")
   await expect(page.getByRole("button", { name: "Count rows (2)", exact: true })).toBeFocused()
 })
+
+test("the scrollport clips a control below the table at the scrollport's edge", async ({ page, editor }) => {
+  await page.goto("/attachment-controls.html?table")
+  await editor.waitForConnected()
+  await page.addStyleTag({ content: ".lexxy-editor__content { height: 150px; overflow: auto; }" })
+  await editor.setValue(`<p>${"Before<br>".repeat(12)}</p><table><tbody><tr><td>Cell</td></tr></tbody></table><p>${"After<br>".repeat(12)}</p>`)
+  await editor.flush()
+
+  const control = page.getByRole("button", { name: "Count rows", exact: true })
+  const canClickControl = () => control.evaluate(button => {
+    const rect = button.getBoundingClientRect()
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button
+  })
+  await editor.content.evaluate(content => {
+    const table = content.querySelector("table").getBoundingClientRect()
+    const scrollport = content.getBoundingClientRect()
+    content.scrollTop += table.top - scrollport.top + 10
+  })
+  await expect.poll(canClickControl).toBe(true)
+
+  const scrollport = await editor.content.boundingBox()
+  const scrollportBottom = scrollport.y + scrollport.height
+  const controlCenter = async () => {
+    const box = await control.boundingBox()
+    return box.y + box.height / 2
+  }
+  const scrollDistance = await controlCenter() - scrollportBottom - 2
+  await editor.content.evaluate((content, distance) => { content.scrollTop += distance }, scrollDistance)
+  await expect.poll(controlCenter).toBeGreaterThan(scrollportBottom)
+  await expect.poll(canClickControl).toBe(false)
+})
