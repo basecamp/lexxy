@@ -17,19 +17,35 @@ test.describe("Editor accessibility", () => {
     await expect(editor.content).toHaveAttribute("aria-required", "true")
   })
 
-  test("updates ARIA attributes and restores the label when an override is removed", async ({ page, editor }) => {
+  test("moves ARIA attributes to the textbox and restores the default label when cleared", async ({ page, editor }) => {
     await expect(editor.content).toHaveAccessibleName("Compose")
+    await expect(editor.locator).not.toHaveAttribute("aria-label")
     await expect(editor.content).toHaveAccessibleDescription("Include the details.")
 
     await page.getByRole("button", { name: "Update details" }).click()
     await expect(editor.content).toHaveAccessibleName("Reply")
     await expect(editor.content).toHaveAccessibleDescription("Describe your reply.")
+    await expect(editor.locator).not.toHaveAttribute("aria-describedby")
+    await expect(editor.locator).not.toHaveAttribute("aria-description")
     await expect(editor.content).toHaveAttribute("aria-description", "Updated description")
 
     await page.getByRole("button", { name: "Clear details" }).click()
     await expect(editor.content).toHaveAccessibleName("Message")
     await expect(editor.content).not.toHaveAttribute("aria-describedby")
     await expect(editor.content).not.toHaveAttribute("aria-description")
+  })
+
+  test("hides the entire editor from assistive technology when the host is hidden", async ({ editor }) => {
+    const toolbar = editor.locator.getByRole("toolbar")
+    await expect(toolbar).toHaveCount(1)
+
+    await editor.locator.evaluate(element => element.setAttribute("aria-hidden", "true"))
+    await expect(toolbar).toHaveCount(0)
+    await expect(editor.locator.getByRole("textbox")).toHaveCount(0)
+
+    await editor.locator.evaluate(element => element.removeAttribute("aria-hidden"))
+    await expect(toolbar).toHaveCount(1)
+    await expect(editor.locator.getByRole("textbox")).toHaveAccessibleName("Compose")
   })
 
   test("exposes single-line editing as a single-line textbox", async ({ page, editor }) => {
@@ -50,9 +66,24 @@ test.describe("Editor accessibility", () => {
     })
     await editor.waitForConnected()
     await expect(editor.content).toHaveAttribute("aria-multiline", "false")
+    await expect(editor.content).toHaveAccessibleName("Compose")
 
     await editor.locator.evaluate(element => element.setAttribute("aria-label", "Reconnected editor"))
     await expect(editor.content).toHaveAccessibleName("Reconnected editor")
+  })
+
+  test("preserves the textbox name and description in a restored snapshot", async ({ page, editor }) => {
+    await page.getByRole("button", { name: "Update details" }).click()
+    await expect(editor.content).toHaveAccessibleName("Reply")
+
+    await page.evaluate(() => document.body.replaceWith(document.body.cloneNode(true)))
+    await editor.waitForConnected()
+
+    await expect(editor.content).toHaveAccessibleName("Reply")
+    await expect(editor.content).toHaveAccessibleDescription("Describe your reply.")
+    await expect(editor.locator).not.toHaveAttribute("aria-label")
+    await editor.send("A reply")
+    await expect(editor.content).toContainText("A reply")
   })
 
   test("preserves explicit ARIA states and restores defaults when they are removed", async ({ page, editor }) => {
@@ -70,9 +101,9 @@ test.describe("Editor accessibility", () => {
     await expect(editor.content).toHaveAttribute("aria-invalid", "spelling")
 
     await editor.locator.evaluate(element => {
-      element.removeAttribute("aria-required")
-      element.removeAttribute("aria-multiline")
-      element.removeAttribute("aria-invalid")
+      element.setAttribute("aria-required", "")
+      element.setAttribute("aria-multiline", "")
+      element.setAttribute("aria-invalid", "")
     })
     await expect(editor.content).toHaveAttribute("aria-required", "true")
     await expect(editor.content).toHaveAttribute("aria-multiline", "true")
@@ -83,7 +114,7 @@ test.describe("Editor accessibility", () => {
     await editor.locator.evaluate(element => element.setAttribute("aria-labelledby", "reply-help"))
     await expect(editor.content).toHaveAccessibleName("Describe your reply.")
 
-    await editor.locator.evaluate(element => element.removeAttribute("aria-labelledby"))
+    await editor.locator.evaluate(element => element.setAttribute("aria-labelledby", ""))
     await expect(editor.content).toHaveAccessibleName("Compose")
   })
 
@@ -131,7 +162,7 @@ test.describe("Editor accessibility", () => {
     await editor.locator.evaluate(element => element.reportValidity())
     await expect(editor.content).toHaveAttribute("aria-invalid", "false")
 
-    await editor.locator.evaluate(element => element.removeAttribute("aria-invalid"))
+    await editor.locator.evaluate(element => element.setAttribute("aria-invalid", ""))
     await expect(editor.content).toHaveAttribute("aria-invalid", "true")
   })
 })

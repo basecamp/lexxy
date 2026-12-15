@@ -162,13 +162,18 @@ To display an error in the page, set `aria-invalid="true"` and link the visible 
 
 These ARIA attributes communicate the error; they do not block form submission. General help text can remain associated through `aria-describedby`.
 
-An explicit `aria-invalid` takes precedence over Lexxy's automatic state. When your application clears the error, update or remove `aria-invalid`, and hide the error message or remove its `aria-errormessage` association.
+An explicit `aria-invalid` takes precedence over Lexxy's automatic state. When your application clears the error, update or clear `aria-invalid`, and hide the error message or clear its `aria-errormessage` association.
 
 ### ARIA attributes and defaults
 
-Lexxy forwards `aria-*` attributes from `<lexxy-editor>` to its editable textbox, including later changes and removals.
+Lexxy moves `aria-*` attributes from `<lexxy-editor>` to the textbox inside it. It keeps `aria-hidden` on the editor so it applies to the whole editor, including the toolbar. You can set these attributes in HTML or update them with `setAttribute` after the editor connects.
 
-Explicit attributes override the defaults Lexxy derives from the editor. Removing an override restores the default, such as the associated `<label>` for `aria-label` or the `required` state for `aria-required`.
+Set an attribute to an empty string on `<lexxy-editor>` to clear it. Lexxy restores its default where applicable, such as the associated `<label>` for `aria-label` or the form control's required state for `aria-required`.
+
+```js
+editor.setAttribute("aria-label", "Reply")
+editor.setAttribute("aria-label", "") // Use the associated label again.
+```
 
 Lexxy sets `aria-multiline` to match the configured editing mode, including `multiLine: false` and the `single-line` attribute.
 

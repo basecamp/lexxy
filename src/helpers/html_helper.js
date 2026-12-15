@@ -98,6 +98,18 @@ export function isActiveAndVisible(element) {
   return element && !element.disabled && checkVisibility(element)
 }
 
+// When a host page has :has() rules on html or body, Chrome can recalculate
+// the style of the whole page after a node is added or removed.
+export function replaceText(element, text) {
+  const textNode = element.firstChild
+
+  if (textNode?.nodeType === Node.TEXT_NODE && !textNode.nextSibling) {
+    textNode.data = text
+  } else {
+    element.textContent = text
+  }
+}
+
 // no `checkVisibility` in Safari < 17.4
 // https://developer.mozilla.org/en-US/docs/Web/API/Element/checkVisibility#browser_compatibility
 function checkVisibility(element, options) {
