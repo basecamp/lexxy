@@ -47,5 +47,9 @@ test.describe("Content stylesheet specificity", () => {
     test("a bare figure reset loaded first does not uncenter attachments", async ({ page }) => {
       await expect(page.locator("#untouched-figure")).not.toHaveCSS("margin-left", "0px")
     })
+
+    test("a bare list reset loaded first does not move markers inside", async ({ page }) => {
+      await expect(page.locator("#untouched-list")).toHaveCSS("list-style-position", "outside")
+    })
   })
 })

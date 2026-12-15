@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Lexxy Test — Content Specificity</title>
   <style>
-    /* A bare-element reset loaded before Lexxy, like Tailwind's preflight. */
+    /* Bare-element resets loaded before Lexxy, like Tailwind's preflight. */
     figure { margin: 0; }
+    ul, ol { list-style-position: inside; }
   </style>
   <link rel="stylesheet" href="/styles.css">
   <style>
@@ -42,6 +43,8 @@
     <figure class="attachment attachment--preview attachment--jpg">
       <a href="#" id="untouched-link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></a>
     </figure>
+
+    <ul id="untouched-list"><li>Item</li></ul>
 
     <figure class="horizontal-divider" id="untouched-divider"><hr></figure>
     <p>After the divider</p>
