@@ -138,11 +138,14 @@ export class LexicalEditorElement extends HTMLElement {
     this.currentlyFocused = false
 
     this.#previousInternalFormValue = null
-    this.valueBeforeDisconnect = this.value
 
-    this.#clearCachedValues()
-    this.#reset() // Prevent hangs with Safari when morphing
-    this.#hasLiveEditor = false
+    try {
+      this.valueBeforeDisconnect = this.value
+    } finally {
+      this.#clearCachedValues()
+      this.#reset() // Prevent hangs with Safari when morphing
+      this.#hasLiveEditor = false
+    }
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
