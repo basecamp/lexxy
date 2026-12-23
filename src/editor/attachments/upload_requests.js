@@ -11,10 +11,11 @@ export class UploadRequests {
 
   abort(key) {
     const request = this.#requestsByKey.get(key)
-    if (request) {
-      this.#requestsByKey.delete(key)
-      request.abort()
-    }
+    if (!request) return false
+
+    this.#requestsByKey.delete(key)
+    request.abort()
+    return true
   }
 
   clear() {
