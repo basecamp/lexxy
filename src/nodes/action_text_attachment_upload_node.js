@@ -39,9 +39,7 @@ export class ActionTextAttachmentUploadNode extends ActionTextAttachmentNode {
   createDOM() {
     if (this.uploadError) return this.createDOMForError()
 
-    // This side-effect is trigged on DOM load to fire only once and avoid multiple
-    // uploads through cloning. The upload is guarded from restarting in case the
-    // node is reloaded from saved state such as from history.
+    // Start on DOM creation so cloning the node doesn't start another upload.
     this.#startUploadIfNeeded()
 
     const canPreviewFile = this.isPreviewableAttachment && this.#canPreviewLocally
@@ -161,12 +159,14 @@ export class ActionTextAttachmentUploadNode extends ActionTextAttachmentNode {
 
     const { DirectUpload } = await import("@rails/activestorage")
 
-    const upload = new DirectUpload(this.file, this.uploadUrl, this)
-    upload.delegate = this.#createUploadDelegate()
+    const attempt = { aborted: false }
+    const upload = new DirectUpload(this.file, this.uploadUrl, this.#createUploadDelegate(attempt))
 
     this.#dispatchEvent("lexxy:upload-start", { file: this.file })
 
     upload.create((error, blob) => {
+      if (attempt.aborted) return
+
       this.#forgetUploadRequest()
 
       if (error) {
@@ -181,7 +181,7 @@ export class ActionTextAttachmentUploadNode extends ActionTextAttachmentNode {
     })
   }
 
-  #createUploadDelegate() {
+  #createUploadDelegate(attempt) {
     const shouldAuthenticateUploads = Lexxy.global.get("authenticatedUploads")
 
     return {
@@ -191,10 +191,11 @@ export class ActionTextAttachmentUploadNode extends ActionTextAttachmentNode {
       directUploadWillStoreFileWithXHR: (request) => {
         if (shouldAuthenticateUploads) request.withCredentials = true
 
-        this.#rememberUploadRequest(request)
+        this.#rememberUploadRequest(request, attempt)
 
-        const uploadProgressHandler = (event) => this.#handleUploadProgress(event, request)
-        request.upload.addEventListener("progress", uploadProgressHandler)
+        request.upload.addEventListener("progress", (event) => {
+          if (!attempt.aborted) this.#handleUploadProgress(event, request)
+        })
       }
     }
   }
@@ -203,8 +204,13 @@ export class ActionTextAttachmentUploadNode extends ActionTextAttachmentNode {
     this.#editorElement?.uploadRequests.forget(this.getKey())
   }
 
-  #rememberUploadRequest(request) {
-    this.#editorElement?.uploadRequests.track(this.getKey(), request)
+  #rememberUploadRequest(request, attempt) {
+    this.#editorElement?.uploadRequests.track(this.getKey(), {
+      abort() {
+        attempt.aborted = true
+        request.abort()
+      }
+    })
   }
 
   get #editorElement() {
