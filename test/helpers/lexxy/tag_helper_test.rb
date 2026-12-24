@@ -32,6 +32,23 @@ class Lexxy::TagHelperTest < ActionView::TestCase
     end
   end
 
+  test "#lexxy_rich_textarea_tag renders custom attachments with their editor partial" do
+    embed = Embed.new(id: 1)
+    rich_text = ActionText::RichText.new(body: ActionText::Attachment.from_attachable(embed).to_html)
+
+    render inline: <<~ERB, locals: { rich_text: rich_text }
+      <%= lexxy_rich_textarea_tag :body, rich_text %>
+    ERB
+
+    assert_dom "lexxy-editor", count: 1 do |lexxy_editor, *|
+      attachment = fragment(lexxy_editor["value"]).at("action-text-attachment")
+      content = fragment(JSON.parse(attachment["content"]))
+
+      assert_dom content, %(img[src="https://example.com/thumbnails/1.jpg"][data-in-editor="true"]), count: 1
+      assert_dom content, "iframe", count: 0
+    end
+  end
+
   test "#lexxy_rich_textarea_tag renders passed in value" do
     render inline: <<~ERB
       <%= lexxy_rich_textarea_tag :body, "<p>Sample Content</p>" %>
