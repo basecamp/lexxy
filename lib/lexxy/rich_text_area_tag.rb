@@ -30,7 +30,7 @@ module Lexxy
             ActionText::Fragment.wrap(html).replace(ActionText::Attachment.tag_name) do |node|
               if node["url"].blank?
                 attachment = ActionText::Attachment.from_node(node)
-                node["content"] = render_action_text_attachment(attachment).to_json
+                node["content"] = render_editor_attachment(attachment).to_json
                 node["content-type"] ||= attachment.content_type
               end
 
@@ -40,6 +40,19 @@ module Lexxy
         else
           value
         end
+      end
+
+      # The partial Rails 8.2 renders for an attachment in the editor
+      def render_editor_attachment(attachment)
+        if partial_path = editor_content_attachment_partial_path(attachment.attachable)
+          render(partial: partial_path, object: attachment, as: attachment.model_name.element, locals: { in_editor: true }).chomp
+        else
+          render_action_text_attachment(attachment)
+        end
+      end
+
+      def editor_content_attachment_partial_path(attachable)
+        attachable.try(:to_editor_content_attachment_partial_path) || attachable.try(:to_trix_content_attachment_partial_path)
       end
   end
 end
