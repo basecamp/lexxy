@@ -1,12 +1,8 @@
-class Embed
-  include ActiveModel::Model
-  include GlobalID::Identification
+class Embed < ApplicationRecord
   include ActionText::Attachable
 
-  attr_accessor :id
-
-  def self.find(id)
-    new(id: id)
+  def content_type
+    "application/vnd.actiontext.embed"
   end
 
   def to_editor_content_attachment_partial_path
