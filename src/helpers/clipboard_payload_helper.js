@@ -57,8 +57,9 @@ function limitAttachment(node) {
   delete node.previewSrc
   delete node.uploadError
 
-  // The editor would poll this URL with the user's cookies.
-  if (node.previewStatusUrl) node.previewStatusUrl = false
+  // The editor would poll this URL with the user's cookies. A host that shares the document may
+  // check each property's type, so blank it with a string.
+  if (node.previewStatusUrl) node.previewStatusUrl = ""
 }
 
 function limitCellSpans(cell) {

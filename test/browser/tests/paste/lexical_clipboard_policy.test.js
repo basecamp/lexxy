@@ -95,6 +95,8 @@ for (const [ ingress, insert ] of Object.entries(ingresses)) {
       await page.waitForTimeout(8_000)
 
       expect(requests).toEqual([])
+      // Hosts that share the document check that this is text.
+      expect(await editorState(editor)).toContain('"previewStatusUrl":""')
     })
 
     test("keeps only highlight styles on text", async ({ editor }) => {

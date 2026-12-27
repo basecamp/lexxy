@@ -317,12 +317,12 @@ export class ActionTextAttachmentNode extends DecoratorNode {
 
   // While the file-icon is shown, watch for the preview to become ready.
   // With a status URL, poll it (2xx = processing, anything else = ready).
-  // Without one, preload the preview URL once and swap on load. When it's false, the
+  // Without one, preload the preview URL once and swap on load. When it's blank, the
   // preview wasn't ready and there's no way to tell when it is, so the icon stays.
   #pollForPreview(figure) {
     if (this.previewStatusUrl) {
       this.#waitForPreviewByPollingStatus(figure)
-    } else if (this.previewStatusUrl !== false) {
+    } else if (this.previewStatusUrl !== "") {
       this.#waitForPreviewByPreloadingImage(figure)
     }
   }
