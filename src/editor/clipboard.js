@@ -4,11 +4,13 @@ import { nextFrame } from "../helpers/timing_helper"
 import { addBlockSpacing, dispatch, parseHtml } from "../helpers/html_helper"
 import { $isCodeNode } from "@lexical/code"
 import { $createTextNode, $getSelection, $isParagraphNode, $isRangeSelection, $isTextNode, $onUpdate, COMMAND_PRIORITY_NORMAL, PASTE_COMMAND, PASTE_TAG, SELECTION_INSERT_CLIPBOARD_NODES_COMMAND } from "lexical"
+import { $generateNodesFromSerializedNodes, $insertGeneratedNodes } from "@lexical/clipboard"
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link"
 import { $findMatchingParent } from "@lexical/utils"
 import { ListenerBin } from "../helpers/listener_helper"
 import NodeInserter from "./contents/node_inserter"
 import { filterDisallowedAttachmentNodes } from "../helpers/attachment_filter_helper"
+import { sanitizeSerializedClipboardNodes } from "../helpers/clipboard_policy_helper"
 import NestedBlockNodeInserter from "./contents/node_inserter/nested_block_node_inserter"
 
 const CODE_EDITOR_PROSE_LANGUAGES = [ "markdown", "plaintext" ]
@@ -59,6 +61,11 @@ export default class Clipboard {
       return true
     }
 
+    if (this.#isLexicalClipboardData(clipboardData) && this.#pasteLexicalClipboardData(clipboardData)) {
+      event.preventDefault()
+      return true
+    }
+
     const handled = this.#handlePastedFiles(clipboardData)
     if (handled) event.preventDefault()
     return handled
@@ -73,6 +80,35 @@ export default class Clipboard {
         COMMAND_PRIORITY_NORMAL
       )
     )
+  }
+
+  // application/x-lexical-editor is attacker-craftable clipboard JSON that
+  // Lexical deserializes as trusted editor state, skipping the filtering the
+  // HTML paste path gets. Sanitize the serialized tree before it reaches
+  // $generateNodesFromSerializedNodes. $insertGeneratedNodes still dispatches
+  // SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, so the single-link handling and
+  // the attachment-filter twin below keep running. A payload that isn't our
+  // own editor's returns false, so Lexical falls back to HTML/plain as before.
+  #pasteLexicalClipboardData(clipboardData) {
+    const payload = this.#parseLexicalClipboardData(clipboardData)
+    if (!payload) return false
+
+    this.editor.update(() => {
+      const nodes = $generateNodesFromSerializedNodes(sanitizeSerializedClipboardNodes(payload.nodes, this.editorElement))
+      $insertGeneratedNodes(this.editor, nodes, $getSelection())
+    }, { tag: PASTE_TAG })
+
+    return true
+  }
+
+  #parseLexicalClipboardData(clipboardData) {
+    try {
+      const payload = JSON.parse(clipboardData.getData("application/x-lexical-editor"))
+      const isOurs = payload && payload.namespace === this.editor._config.namespace && Array.isArray(payload.nodes)
+      return isOurs ? payload : null
+    } catch {
+      return null
+    }
   }
 
   #handleParsedClipboardNodes({ nodes, selection }) {

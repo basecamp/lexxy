@@ -8,6 +8,7 @@ import {
   $setSelection,
   COMMAND_PRIORITY_HIGH,
   COMMAND_PRIORITY_NORMAL,
+  DROP_COMMAND,
   FORMAT_TEXT_COMMAND,
   INDENT_CONTENT_COMMAND,
   INSERT_LINE_BREAK_COMMAND,
@@ -79,6 +80,7 @@ export class CommandDispatcher {
 
     this.#registerCommands()
     this.#registerKeyboardCommands()
+    this.#registerDropPolicy()
     this.#registerDragAndDropHandlers()
   }
 
@@ -409,6 +411,46 @@ export class CommandDispatcher {
     event.preventDefault()
     selection.toggleFormat("code")
     return true
+  }
+
+  // Lexical's rich-text DROP_COMMAND deserializes application/x-lexical-editor
+  // as trusted editor state when the drag carries an application/x-lexical-drag
+  // marker — which a hostile page can forge on dragstart alongside crafted
+  // nodes. The native drop listener below cancels non-internal drops for the
+  // browser but doesn't stop that command. Reject a foreign Lexical drag before
+  // it reaches deserialization, mirroring the native listener's intent that
+  // only files and same-editor moves are accepted. Same-editor moves (the
+  // marker names this editor) and plain drops with no marker fall through.
+  #registerDropPolicy() {
+    this.#registerCommandHandler(DROP_COMMAND, COMMAND_PRIORITY_HIGH, this.#rejectForeignLexicalDrop.bind(this))
+  }
+
+  #rejectForeignLexicalDrop(event) {
+    if (this.#isForeignLexicalDrag(event)) {
+      event.preventDefault()
+      return true
+    } else {
+      return false
+    }
+  }
+
+  #isForeignLexicalDrag(event) {
+    const dataTransfer = event.dataTransfer
+    if (!dataTransfer) return false
+
+    const types = Array.from(dataTransfer.types)
+    if (!types.includes("application/x-lexical-drag")) return false
+    if (types.some((type) => type.startsWith("application/x-lexxy-"))) return false
+
+    return this.#dragMarkerEditorKey(dataTransfer) !== this.editor.getKey()
+  }
+
+  #dragMarkerEditorKey(dataTransfer) {
+    try {
+      return JSON.parse(dataTransfer.getData("application/x-lexical-drag"))?.editorKey ?? null
+    } catch {
+      return null
+    }
   }
 
   #registerDragAndDropHandlers() {

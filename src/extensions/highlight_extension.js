@@ -318,6 +318,14 @@ function $extractHighlightRangesFromCodeNode(codeNode) {
   return ranges
 }
 
+// The canonicalizers the paste transform applies to highlight styles, built
+// from an editor's configured highlight palette. Shared with the clipboard
+// policy so a pasted serialized text node is reduced to the same admitted
+// colors as pasted HTML.
+export function canonicalizersFor(editorElement) {
+  return buildCanonicalizers(editorElement.config.get("highlight"))
+}
+
 function buildCanonicalizers(config) {
   return [
     new StyleCanonicalizer("color", [ ...colorValues(config.buttons.color), ...config.permit.color ]),
