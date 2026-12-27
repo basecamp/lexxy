@@ -50,6 +50,7 @@ import { LinkOpenerExtension } from "../extensions/link_opener_extension.js"
 import { LinkMergingExtension } from "../extensions/link_merging_extension.js"
 import { PreventLexicalTripleClickExtension } from "../extensions/prevent_lexical_triple_click_extension.js"
 import { CustomAttachmentDragAndDropExtension } from "../extensions/custom_attachment_drag_and_drop_extension.js"
+import { ClipboardImportExtension } from "../extensions/clipboard_import_extension.js"
 import { LineSeparatorsExtension } from "../extensions/line_separators_extension.js"
 import { nextFrame } from "../helpers/timing_helper.js"
 
@@ -239,7 +240,8 @@ export class LexicalEditorElement extends HTMLElement {
       LinkMergingExtension,
       PreventLexicalTripleClickExtension,
       CustomAttachmentDragAndDropExtension,
-      LineSeparatorsExtension
+      LineSeparatorsExtension,
+      ClipboardImportExtension
     ]
   }
 

@@ -8,7 +8,8 @@ import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link"
 import { $findMatchingParent } from "@lexical/utils"
 import { ListenerBin } from "../helpers/listener_helper"
 import NodeInserter from "./contents/node_inserter"
-import { filterDisallowedAttachmentNodes } from "../helpers/attachment_filter_helper"
+import { $sanitizeClipboardNodes } from "../helpers/clipboard_nodes_helper"
+import { permittedSerializedNodes } from "../helpers/clipboard_payload_helper"
 import NestedBlockNodeInserter from "./contents/node_inserter/nested_block_node_inserter"
 
 const CODE_EDITOR_PROSE_LANGUAGES = [ "markdown", "plaintext" ]
@@ -53,7 +54,7 @@ export default class Clipboard {
       return true
     }
 
-    if (this.#isUnregisteredLexicalDataWithHtml(clipboardData)) {
+    if (this.#isUnusableLexicalDataWithHtml(clipboardData)) {
       this.contents.insertHtml(clipboardData.getData("text/html"), { tag: PASTE_TAG })
       event.preventDefault()
       return true
@@ -78,7 +79,10 @@ export default class Clipboard {
   #handleParsedClipboardNodes({ nodes, selection }) {
     // Lexical inserts this same array when no handler claims the command, and nodes it rebuilt
     // from another editor's clipboard JSON haven't been through the import filter yet.
-    nodes.splice(0, nodes.length, ...filterDisallowedAttachmentNodes(nodes, this.editorElement))
+    nodes.splice(0, nodes.length, ...$sanitizeClipboardNodes(nodes, this.editorElement))
+
+    // Inserting nothing over a selected attachment would delete it.
+    if (nodes.length === 0) return true
 
     const url = $bareUrlFromSingleLink(nodes)
     if (url && $isRangeSelection(selection)) {
@@ -155,23 +159,19 @@ export default class Clipboard {
 
   // Lexical data copied from an editor with more features than this one, such as
   // a table copied into an editor with tables disabled, has nodes this editor
-  // doesn't register. Lexical would log an error before falling back to the HTML,
-  // so paste the HTML straight away.
-  #isUnregisteredLexicalDataWithHtml(clipboardData) {
-    return clipboardData.getData("text/html") && this.#hasUnregisteredLexicalNodes(clipboardData)
+  // doesn't register. Lexical would fall back to the HTML without the changes Lexxy
+  // makes to it, so paste the HTML straight away.
+  #isUnusableLexicalDataWithHtml(clipboardData) {
+    return clipboardData.getData("text/html") && this.#hasUnusableLexicalNodes(clipboardData)
   }
 
-  #hasUnregisteredLexicalNodes(clipboardData) {
+  #hasUnusableLexicalNodes(clipboardData) {
     try {
       const { nodes } = JSON.parse(clipboardData.getData("application/x-lexical-editor"))
-      return nodes.some(node => !this.#isRegisteredSerializedNode(node))
+      return permittedSerializedNodes(nodes, this.editor) === null
     } catch {
       return false
     }
-  }
-
-  #isRegisteredSerializedNode({ type, children = [] }) {
-    return this.editor._nodes.has(type) && children.every(child => this.#isRegisteredSerializedNode(child))
   }
 
   #isPastingIntoCodeBlock() {

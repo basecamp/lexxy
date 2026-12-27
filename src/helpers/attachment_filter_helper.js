@@ -1,4 +1,5 @@
-import { $descendantsMatching } from "@lexical/utils"
+import { $getSlotHost, $getSlotNameWithinHost, $removeSlot } from "lexical"
+import { $dfsWithSlots } from "@lexical/utils"
 import { CustomActionTextAttachmentNode } from "../nodes/custom_action_text_attachment_node"
 import { ActionTextAttachmentNode } from "../nodes/action_text_attachment_node"
 import { ActionTextAttachmentUploadNode } from "../nodes/action_text_attachment_upload_node"
@@ -7,10 +8,21 @@ export function filterDisallowedAttachmentNodes(nodes, editorElement) {
   return nodes
     .filter(node => !isDisallowedAttachment(node, editorElement))
     .map(node => {
-      $descendantsMatching([ node ], descendant => isDisallowedAttachment(descendant, editorElement))
-        .forEach(descendant => descendant.remove())
+      $dfsWithSlots(node)
+        .map(({ node: descendant }) => descendant)
+        .filter(descendant => isDisallowedAttachment(descendant, editorElement))
+        .forEach($removeFromParentOrSlot)
       return node
     })
+}
+
+function $removeFromParentOrSlot(node) {
+  const slotHost = $getSlotHost(node)
+  if (slotHost) {
+    $removeSlot(slotHost, $getSlotNameWithinHost(node))
+  } else {
+    node.remove()
+  }
 }
 
 function isDisallowedAttachment(node, editorElement) {

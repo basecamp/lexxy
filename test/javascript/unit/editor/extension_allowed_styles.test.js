@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest"
 import { $getRoot } from "lexical"
+import { $insertDataTransferForRichText } from "@lexical/clipboard"
 import Lexxy from "src/config/lexxy"
 import LexxyExtension from "src/extensions/lexxy_extension"
 import { createTestEditor, destroyTestEditor, tick } from "../helpers/editor_helper"
@@ -59,4 +60,25 @@ test("an editor without the extension strips it, even next to one that has it", 
 
   expect(aligned.value).toContain("text-align: center")
   expect(plain.value).not.toContain("text-align")
+})
+
+function pasteStyledText(editorElement, style) {
+  const text = { type: "text", version: 1, text: "pasted", style, format: 0, mode: "normal", detail: 0 }
+  const data = JSON.stringify({ namespace: "Lexxy", nodes: [ { type: "paragraph", version: 1, children: [ text ] } ] })
+  const dataTransfer = { getData: (type) => type === "application/x-lexical-editor" ? data : "" }
+
+  editorElement.editor.update(() => {
+    $insertDataTransferForRichText(dataTransfer, $getRoot().selectEnd())
+  }, { discrete: true })
+
+  return editorElement.editor.getEditorState().read(() => $getRoot().getAllTextNodes().find(node => node.getTextContent() === "pasted").getStyle())
+}
+
+test("pasted text keeps the styles its editor allows, and no others", async () => {
+  aligned = await createTestEditor({ attributes: { preset: "aligned" } })
+  plain = await createTestEditor()
+  const style = "color: var(--highlight-1); text-align: center; position: fixed;"
+
+  expect(pasteStyledText(aligned, style)).toBe("color: var(--highlight-1);text-align: center;")
+  expect(pasteStyledText(plain, style)).toBe("color: var(--highlight-1);")
 })
