@@ -115,20 +115,25 @@ function $collapseIntoGallery(backwards) {
 
 function $collapseAroundEmptyParagraph(anchor) {
   const anchorNode = anchor.getNode()
-  if (!anchorNode) return false
 
-  const isWithinEmptyParagraph = $isParagraphNode(anchorNode) && anchorNode.isEmpty()
-  const previousSibling = anchorNode.getPreviousSibling()
-  const topGallery = $findOrCreateGalleryForImage(previousSibling)
-  const selectionIndex = topGallery?.getChildrenSize()
+  if ($isEmptyParagraphBetweenImages(anchorNode)) {
+    const topGallery = $findOrCreateGalleryForImage(anchorNode.getPreviousSibling())
+    const selectionIndex = topGallery.getChildrenSize()
 
-  if (isWithinEmptyParagraph && topGallery?.collapseWith(anchorNode.getNextSibling())) {
+    topGallery.collapseWith(anchorNode.getNextSibling())
     topGallery.select(selectionIndex, selectionIndex)
     anchorNode.remove()
     return true
   } else {
     return false
   }
+}
+
+function $isEmptyParagraphBetweenImages(node) {
+  return $isParagraphNode(node)
+    && node.isEmpty()
+    && ImageGalleryNode.canCollapseWith(node.getPreviousSibling())
+    && ImageGalleryNode.canCollapseWith(node.getNextSibling())
 }
 
 function $collapseAtGalleryEdge(anchor, backwards) {
