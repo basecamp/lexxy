@@ -33,11 +33,9 @@ function permittedNode(serializedNode, editor) {
 
   if (!nodeClass || UNPASTEABLE_CLASSES.some(unpasteable => isKindOf(nodeClass, unpasteable))) throw new TypeError(`Can't paste a ${serializedNode.type} node`)
 
-  // JSON can't carry the file, so nothing would finish this upload.
-  if (isKindOf(nodeClass, ActionTextAttachmentUploadNode)) return []
-
   const node = { ...serializedNode }
   if (isKindOf(nodeClass, ActionTextAttachmentNode)) limitAttachment(node)
+  if (isKindOf(nodeClass, ActionTextAttachmentUploadNode)) limitUpload(node)
   if (isKindOf(nodeClass, CustomActionTextAttachmentNode)) keepOnly(node, CUSTOM_ATTACHMENT_TEXT_PROPERTIES, [ "string" ])
   if (isKindOf(nodeClass, TableCellNode)) limitCellSpans(node)
   if (node.children) node.children = node.children.flatMap(child => permittedNode(child, editor))
@@ -63,6 +61,13 @@ function limitAttachment(node) {
   // The editor would poll this URL with the user's cookies. A host that shares the document may
   // check each property's type, so blank it with a string.
   if (node.previewStatusUrl) node.previewStatusUrl = ""
+}
+
+// A host can give a pasted upload its file back, which must not go to an address from the clipboard.
+function limitUpload(node) {
+  delete node.uploadUrl
+  keepOnly(node, [ "blobUrlTemplate" ], [ "string" ])
+  keepOnly(node, [ "progress" ], [ "number" ])
 }
 
 function limitCellSpans(cell) {

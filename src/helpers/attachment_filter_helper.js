@@ -27,7 +27,8 @@ function $removeFromParentOrSlot(node) {
 
 function isDisallowedAttachment(node, editorElement) {
   if (isAttachmentNode(node)) {
-    return !editorElement.permitsAttachmentContentType(node.contentType) ||
+    return isUploadWithoutFile(node) ||
+           !editorElement.permitsAttachmentContentType(node.contentType) ||
            (isRemoteImage(node) && !editorElement.supportsRemoteImages)
   } else {
     return false
@@ -36,6 +37,11 @@ function isDisallowedAttachment(node, editorElement) {
 
 function isAttachmentNode(node) {
   return node instanceof CustomActionTextAttachmentNode || node instanceof ActionTextAttachmentNode
+}
+
+// Nothing would ever finish it, and the form can't be submitted until it does.
+function isUploadWithoutFile(node) {
+  return node instanceof ActionTextAttachmentUploadNode && !(node.file instanceof File)
 }
 
 // An image with no sgid is not backed by an Active Storage blob: it is hotlinked from its URL,
