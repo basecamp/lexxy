@@ -1,5 +1,5 @@
 import Lexxy from "../config/lexxy"
-import { DOMPurify, buildAttachmentContentConfig, buildConfig, withAttributeOptions } from "../config/dom_purify"
+import { DOMPurify, buildAttachmentContentConfig, buildConfig, sanitizeStyle, withAttributeOptions } from "../config/dom_purify"
 
 // An editor's sanitizer: the allowlist it was registered with, applied to a
 // string.
@@ -98,6 +98,10 @@ export default class EditorSanitizer {
 
   sanitizeAttachmentContent(html) {
     return DOMPurify.sanitize(html, this.#attachmentContentConfig)
+  }
+
+  sanitizeStyle(css) {
+    return sanitizeStyle(css, this.#config)
   }
 
   get #attachmentContentConfig() {

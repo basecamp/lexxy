@@ -35,6 +35,7 @@ import Extensions from "../editor/extensions"
 import { BrowserAdapter } from "../editor/adapters/browser_adapter"
 import { normalizeColorButtons } from "../helpers/format_helper"
 import { styleResolverRoot } from "../helpers/style_resolver_root"
+import { reportFailure } from "../helpers/error_helper"
 
 import { CustomActionTextAttachmentNode } from "../nodes/custom_action_text_attachment_node"
 import { exportCodeHighlightNodeDOM, exportTextNodeDOM } from "../helpers/text_node_export_helper"
@@ -50,6 +51,7 @@ import { LinkOpenerExtension } from "../extensions/link_opener_extension.js"
 import { LinkMergingExtension } from "../extensions/link_merging_extension.js"
 import { PreventLexicalTripleClickExtension } from "../extensions/prevent_lexical_triple_click_extension.js"
 import { CustomAttachmentDragAndDropExtension } from "../extensions/custom_attachment_drag_and_drop_extension.js"
+import { ClipboardImportExtension } from "../extensions/clipboard_import_extension.js"
 import { LineSeparatorsExtension } from "../extensions/line_separators_extension.js"
 import { nextFrame } from "../helpers/timing_helper.js"
 
@@ -239,7 +241,8 @@ export class LexicalEditorElement extends HTMLElement {
       LinkMergingExtension,
       PreventLexicalTripleClickExtension,
       CustomAttachmentDragAndDropExtension,
-      LineSeparatorsExtension
+      LineSeparatorsExtension,
+      ClipboardImportExtension
     ]
   }
 
@@ -512,6 +515,9 @@ export class LexicalEditorElement extends HTMLElement {
       namespace: "Lexxy",
       theme: theme,
       nodes: this.#lexicalNodes,
+      // Lexical only recovers from a failed update when its handler doesn't throw, as the default does.
+      // Without that, typing still shows but is never saved. An extension's own onError replaces this.
+      onError: reportFailure,
       html: {
         export: new Map([ [ TextNode, exportTextNodeDOM ], [ CodeHighlightNode, exportCodeHighlightNodeDOM ] ])
       },
