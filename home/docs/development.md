@@ -115,24 +115,41 @@ http://localhost:4000/docs/ and the sandbox at http://localhost:4000/sandbox/.
 
 ## Release
 
-### Gem
+The gem and the npm package are published separately, at the same version. From an up-to-date `main`:
 
-1. Update the version in `version.rb`
-2. Run `bundle` to update `Gemfile.lock`
-3. Commit the version bump
-4. Run `rake release` to publish the gem
+1. Check that you are logged in to the registry Yarn publishes to:
 
-### NPM package
+   ```bash
+   npm whoami --registry=https://registry.yarnpkg.com
+   ```
 
-```bash
-yarn release
-```
+   If that fails, run `npm login --registry=https://registry.yarnpkg.com`. A login to `registry.npmjs.org` doesn't count. Without a valid login, `yarn release` fails with `Couldn't publish package: "https://registry.yarnpkg.com/@37signals%2flexxy: Not found"`.
 
-### Create release in GitHub
+2. Set the new version in both `lib/lexxy/version.rb` and `package.json`, and commit them together:
 
-Create [a new release in GitHub](https://github.com/basecamp/lexxy/releases).
+   ```bash
+   git commit -am "Bump version to X.Y.Z"
+   ```
 
-While in beta we are flagging the releases as pre-release.
+3. Publish the gem. This also tags the commit and pushes the commit and the tag:
+
+   ```bash
+   rake release
+   ```
+
+4. Publish the npm package. Press Enter at the `New version` prompt to keep the version you committed; a different version makes Yarn create its own commit and tag:
+
+   ```bash
+   yarn release
+   ```
+
+5. Create the GitHub release:
+
+   ```bash
+   gh release create vX.Y.Z --verify-tag --title vX.Y.Z --generate-notes
+   ```
+
+For an alpha, write the version as `X.Y.Z.alpha.N` in `version.rb` and `X.Y.Z-alpha.N` in `package.json`. The tag is `vX.Y.Z.alpha.N`. Run `yarn release:alpha` instead of `yarn release`, and add `--prerelease` to `gh release create`.
 
 ## Performance benchmarks
 
