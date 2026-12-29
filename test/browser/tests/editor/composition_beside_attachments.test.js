@@ -172,6 +172,7 @@ async function placeCaretInSpacer(editor, index) {
 
 async function selectBetween(editor, from, to) {
   await editor.focus()
+  await editor.flush()
   await editor.locator.evaluate((element, { from, to }) => {
     return new Promise((resolve) => {
       element.editor.update(() => {
@@ -189,6 +190,7 @@ async function selectBetween(editor, from, to) {
     })
   }, { from, to })
   await editor.flush()
+  await expect.poll(() => editor.page.evaluate(() => getSelection().isCollapsed)).toBe(false)
 }
 
 async function assertSavedBeside(editor, paragraph) {
