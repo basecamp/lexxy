@@ -78,10 +78,13 @@ export class ProvisionalParagraphNode extends ParagraphNode {
   // derives getTextContentSize() from it, so count what was typed from the children instead.
   concretizeIfEdited(self = this.getLatest()) {
     if (self.getChildren().some(child => child.getTextContentSize() > 0)) {
-      self.replace($createParagraphNode(), true)
+      self.concretize()
     }
   }
 
+  concretize() {
+    return this.replace($createParagraphNode(), true)
+  }
 
   get required() {
     return this.isDirectRootChild && ProvisionalParagraphNode.neededBetween(...this.immediateSiblings)
