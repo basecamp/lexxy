@@ -74,12 +74,17 @@ export class ProvisionalParagraphNode extends ParagraphNode {
     if (!self.required) self.remove()
   }
 
+  // getTextContent() returns "" so the spacer adds nothing to the editor's text, and Lexical
+  // derives getTextContentSize() from it, so count what was typed from the children instead.
   concretizeIfEdited(self = this.getLatest()) {
-    if (self.getTextContentSize() > 0) {
-      self.replace($createParagraphNode(), true)
+    if (self.getChildren().some(child => child.getTextContentSize() > 0)) {
+      self.concretize()
     }
   }
 
+  concretize() {
+    return this.replace($createParagraphNode(), true)
+  }
 
   get required() {
     return this.isDirectRootChild && ProvisionalParagraphNode.neededBetween(...this.immediateSiblings)

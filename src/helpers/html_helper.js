@@ -57,14 +57,26 @@ export function addBlockSpacing(doc) {
 // emit one, and the HTML spec similarly disregards a leading newline right after <pre>.
 // Left in place, it imports as a spurious blank last line in the code block. Only a
 // newline that ends the block is stripped; one followed by a <br> is a real line.
-// Blocks highlighted by highlightElement() are skipped: it turns each stored <br>
-// into a newline, so their trailing newline is a real line too.
+// Blocks highlighted by highlightElement() are stripped too: it turns each stored
+// <br> into a newline, and a block that ends in a line break is stored with one
+// more <br> to end it, which shows nothing, so their last newline is that one.
 export function stripTrailingCodeBlockNewlines(doc) {
-  for (const pre of doc.querySelectorAll("pre:not([data-highlighted])")) {
+  for (const pre of doc.querySelectorAll("pre")) {
     const last = lastDescendantOf(pre)
     if (last.nodeType === Node.TEXT_NODE && last.nodeValue.endsWith("\n")) {
       last.nodeValue = last.nodeValue.slice(0, -1)
     }
+  }
+}
+
+// Browsers ignore spaces around a link's address when they follow it, but Lexical
+// doesn't: an address that doesn't start with a scheme gets https:// put in front,
+// so " https://example.com" becomes "https:// https://example.com", a dead link.
+export function trimLinkAddresses(doc) {
+  for (const link of doc.querySelectorAll("a[href]")) {
+    const href = link.getAttribute("href")
+    const trimmed = href.trim()
+    if (trimmed !== href) link.setAttribute("href", trimmed)
   }
 }
 
@@ -84,6 +96,18 @@ export function extractPlainTextFromHtml(innerHtml = "") {
 
 export function isActiveAndVisible(element) {
   return element && !element.disabled && checkVisibility(element)
+}
+
+// When a host page has :has() rules on html or body, Chrome can recalculate
+// the style of the whole page after a node is added or removed.
+export function replaceText(element, text) {
+  const textNode = element.firstChild
+
+  if (textNode?.nodeType === Node.TEXT_NODE && !textNode.nextSibling) {
+    textNode.data = text
+  } else {
+    element.textContent = text
+  }
 }
 
 // no `checkVisibility` in Safari < 17.4
