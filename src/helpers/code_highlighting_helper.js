@@ -1,4 +1,5 @@
 import Prism from "../config/prism"
+import { reportFailure } from "./error_helper"
 
 // Highlighting a whole document of code blocks in one synchronous pass blocks
 // the main thread for the entire run, freezing input on heavy threads. We
@@ -55,16 +56,6 @@ async function drainQueue() {
     }
   } finally {
     draining = false
-  }
-}
-
-// reportError surfaces the error to window error handlers (and error trackers)
-// without throwing; jsdom and other non-browser hosts lack it.
-function reportFailure(error) {
-  if (typeof reportError === "function") {
-    reportError(error)
-  } else {
-    console.error(error)
   }
 }
 

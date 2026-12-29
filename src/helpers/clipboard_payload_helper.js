@@ -1,4 +1,4 @@
-import { RootNode } from "lexical"
+import { ArtificialNode__DO_NOT_USE as ArtificialNode, RootNode } from "lexical"
 import { TableCellNode } from "@lexical/table"
 import { ActionTextAttachmentNode } from "../nodes/action_text_attachment_node"
 import { ActionTextAttachmentUploadNode } from "../nodes/action_text_attachment_upload_node"
@@ -11,6 +11,10 @@ const CUSTOM_ATTACHMENT_TEXT_PROPERTIES = [ "sgid", "contentType", "innerHtml", 
 
 // The limits browsers put on a table cell in HTML.
 const MAX_CELL_SPANS = { colSpan: 1_000, rowSpan: 65_534 }
+
+// Lexical reads a root as the live document, and appends its children there. The
+// artificial node is only its temporary container for other nodes, and can't be rendered.
+const UNPASTEABLE_CLASSES = [ RootNode, ArtificialNode ]
 
 // Any page can write Lexical's clipboard format, and Lexical builds nodes from it as it reads.
 // These checks run on the JSON, before a node exists to change the document or load a URL.
@@ -27,8 +31,7 @@ export function permittedSerializedNodes(serializedNodes, editor) {
 function permittedNode(serializedNode, editor) {
   const nodeClass = editor._nodes.get(serializedNode.type)?.klass
 
-  // Lexical reads a root as the live document, and appends its children there.
-  if (!nodeClass || isKindOf(nodeClass, RootNode)) throw new TypeError(`Can't paste a ${serializedNode.type} node`)
+  if (!nodeClass || UNPASTEABLE_CLASSES.some(unpasteable => isKindOf(nodeClass, unpasteable))) throw new TypeError(`Can't paste a ${serializedNode.type} node`)
 
   // JSON can't carry the file, so nothing would finish this upload.
   if (isKindOf(nodeClass, ActionTextAttachmentUploadNode)) return []

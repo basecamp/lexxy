@@ -35,6 +35,7 @@ import Extensions from "../editor/extensions"
 import { BrowserAdapter } from "../editor/adapters/browser_adapter"
 import { normalizeColorButtons } from "../helpers/format_helper"
 import { styleResolverRoot } from "../helpers/style_resolver_root"
+import { reportFailure } from "../helpers/error_helper"
 
 import { CustomActionTextAttachmentNode } from "../nodes/custom_action_text_attachment_node"
 import { exportCodeHighlightNodeDOM, exportTextNodeDOM } from "../helpers/text_node_export_helper"
@@ -514,6 +515,9 @@ export class LexicalEditorElement extends HTMLElement {
       namespace: "Lexxy",
       theme: theme,
       nodes: this.#lexicalNodes,
+      // Lexical only recovers from a failed update when its handler doesn't throw, as the default does.
+      // Without that, typing still shows but is never saved. An extension's own onError replaces this.
+      onError: reportFailure,
       html: {
         export: new Map([ [ TextNode, exportTextNodeDOM ], [ CodeHighlightNode, exportCodeHighlightNodeDOM ] ])
       },

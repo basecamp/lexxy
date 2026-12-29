@@ -212,6 +212,30 @@ for (const [ ingress, insert ] of Object.entries(ingresses)) {
       await editor.flush()
       expect(await editor.value()).toContain("typed marker")
     })
+
+    test("reports data that Lexical fails to build, and still saves what is typed next", async ({ page, editor }) => {
+      const errors = []
+      page.on("pageerror", (error) => errors.push(error.message))
+
+      await insert(editor, payload(table(textNode("not a cell"))))
+      await editor.placeCaretInside("hello", 0)
+      await page.keyboard.type("typed ")
+      await editor.flush()
+
+      expect(await editor.value()).toContain("typed hello")
+      expect(errors).toContainEqual(expect.stringContaining("TableRowNode"))
+    })
+
+    test("falls back for the node type Lexical keeps to itself", async ({ page, editor }) => {
+      await insert(editor, payload(paragraph({ type: "artificial", version: 1, children: [ textNode("evil") ] })))
+      await expect(editor.content).toContainText("fallback")
+      await expect(editor.content).not.toContainText("evil")
+
+      await editor.placeCaretInside("fallback", 0)
+      await page.keyboard.type("typed ")
+      await editor.flush()
+      expect(await editor.value()).toContain("typed fallback")
+    })
   })
 }
 
