@@ -17,7 +17,7 @@ export class ProvisionalParagraphExtension extends LexxyExtension {
           // they are required and their visible/hidden status
           editor.registerNodeTransform(RootNode, $insertRequiredProvisionalParagraphs),
           editor.registerNodeTransform(RootNode, $removeUnneededProvisionalParagraphs),
-          editor.registerCommand(COMPOSITION_START_COMMAND, $concretizeSelectedProvisionalParagraph, COMMAND_PRIORITY_CRITICAL),
+          editor.registerCommand(COMPOSITION_START_COMMAND, $concretizeProvisionalParagraphAtSelectionStart, COMMAND_PRIORITY_CRITICAL),
           editor.registerUpdateListener(({ editorState }) => {
             editorState.read(() => $syncProvisionalParagraphsVisibility(editor))
           })
@@ -61,12 +61,15 @@ function $removeUnneededProvisionalParagraphs(rootNode) {
 // WebKit browsers it no longer adds a placeholder to the document as a composition starts
 // (Lexical 0.53), so no transform would see the paragraph fill up. Left provisional, it
 // would show what's typed in it and leave it out of the editor's value.
-function $concretizeSelectedProvisionalParagraph() {
+function $concretizeProvisionalParagraphAtSelectionStart() {
   const selection = $getSelection()
 
   if ($isRangeSelection(selection)) {
-    const provisionalParagraph = selection.anchor.getNode()
-    if ($isProvisionalParagraphNode(provisionalParagraph)) provisionalParagraph.concretize().selectStart()
+    let start = selection.anchor
+    if (selection.isBackward()) start = selection.focus
+
+    const node = start.getNode()
+    if ($isProvisionalParagraphNode(node)) node.concretize()
   }
 
   return false

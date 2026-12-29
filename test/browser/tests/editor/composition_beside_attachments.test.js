@@ -23,6 +23,30 @@ const PLACES = {
   "after a table": { html: TABLE, index: -1 },
 }
 
+const SPACER = { type: "provisional_paragraph" }
+const TEXT = { type: "text", offset: 2 }
+const TEXT_END = { type: "text", offset: 5 }
+
+const SELECTIONS = {
+  "from the empty line over a file into text": { html: `${FILE}<p>after</p>`, from: SPACER, to: TEXT, saved: (letter) => `<p>${letter}ter</p>` },
+  "from text over a file back to the empty line": { html: `${FILE}<p>after</p>`, from: TEXT, to: SPACER, saved: (letter) => `<p>${letter}ter</p>` },
+  "from the empty line over a file and all the text": { html: `${FILE}<p>after</p>`, from: SPACER, to: TEXT_END, saved: (letter) => `<p>${letter}</p>` },
+  "from the end of the text over a file back to the empty line": { html: `${FILE}<p>after</p>`, from: TEXT_END, to: SPACER, saved: (letter) => `<p>${letter}</p>` },
+  "from text over a file into the empty line": { html: `<p>before</p>${FILE}`, from: TEXT, to: SPACER, saved: (letter) => `<p>be${letter}</p>` },
+  "from the empty line back over a file into text": { html: `<p>before</p>${FILE}`, from: SPACER, to: TEXT, saved: (letter) => `<p>be${letter}</p>` },
+}
+
+const INPUTS = {
+  "a composed letter": async (editor) => {
+    await compose(editor, [ "´", "é" ])
+    return "é"
+  },
+  "a plain letter": async (editor) => {
+    await editor.content.press("e")
+    return "e"
+  },
+}
+
 test.describe("Composing where the caret has no paragraph of its own", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/attachments.html")
@@ -99,6 +123,19 @@ test.describe("Composing where the caret has no paragraph of its own", () => {
     await expect.poll(async () => (await editor.value()).replace(EMPTY_LINE, "")).toBe(before)
   })
 
+  for (const [ selection, { html, from, to, saved } ] of Object.entries(SELECTIONS)) {
+    for (const [ input, type ] of Object.entries(INPUTS)) {
+      test(`${input} replaces a selection ${selection}`, async ({ editor }) => {
+        await editor.setValue(html)
+        await selectBetween(editor, from, to)
+
+        const letter = await type(editor)
+
+        await expect.poll(() => editor.value()).toBe(saved(letter))
+      })
+    }
+  }
+
   test("composes in an ordinary paragraph as before", async ({ editor }) => {
     await editor.setValue("<p>caf</p>")
     await editor.placeCaretInside("caf", 3)
@@ -130,6 +167,27 @@ async function placeCaretInSpacer(editor, index) {
       }, { onUpdate: resolve })
     })
   }, index)
+  await editor.flush()
+}
+
+async function selectBetween(editor, from, to) {
+  await editor.focus()
+  await editor.locator.evaluate((element, { from, to }) => {
+    return new Promise((resolve) => {
+      element.editor.update(() => {
+        const nodes = Array.from(element.editor._pendingEditorState._nodeMap.values())
+        const pointAt = ({ type, offset = 0 }) => {
+          const node = nodes.find((node) => node.isAttached() && node.getType() === type)
+          if (type === "text") return [ node.getKey(), offset, "text" ]
+          return [ node.getKey(), offset, "element" ]
+        }
+
+        const selection = nodes.find((node) => node.getType() === "text").select()
+        selection.anchor.set(...pointAt(from))
+        selection.focus.set(...pointAt(to))
+      }, { onUpdate: resolve })
+    })
+  }, { from, to })
   await editor.flush()
 }
 
