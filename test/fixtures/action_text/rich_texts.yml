@@ -15,3 +15,9 @@ linked_code:
   name: body
   body:
     <pre data-language="javascript">const a = 1<br>see <a href="https://example.com/">the docs</a> here</pre>
+
+embedded_video:
+  record: embedded_video (Post)
+  name: body
+  body:
+    <p>Watch <%= ActionText::FixtureSet.attachment("embeds", :video) %></p>
