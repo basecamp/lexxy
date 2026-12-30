@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A DOM node key in the minified build that git tracked until March 2026"
+targetRules = ["generic-api-key"]
+regexes = ['''^n=i\.focus\.key$''']
