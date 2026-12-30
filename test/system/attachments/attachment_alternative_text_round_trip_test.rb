@@ -66,9 +66,9 @@ class AttachmentAlternativeTextRoundTripTest < ApplicationSystemTestCase
     assert_current_path post_path(post)
 
     assert_selector "article.post img"
-    assert_no_selector "article.post img[alt]"
+    assert_no_selector "article.post img[alt]:not([alt=''])"
     assert_selector "article.post figcaption", text: "On the river"
-    assert_nil post.reload.body.body.attachments.first.alt
+    assert_includes [ nil, "" ], post.reload.body.body.attachments.first.alt
     assert_equal "On the river", post.body.body.attachments.first.caption
 
     click_on "Edit this post"

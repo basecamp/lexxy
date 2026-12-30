@@ -8,43 +8,27 @@ test.describe("Mention accessibility", () => {
     await editor.waitForConnected()
   })
 
-  test("readies an inline attachment's label when the caret approaches from either side", async ({ page, editor }) => {
+  test("selects a mention's name and continues editing from either side", async ({ page, editor }) => {
     await editor.setValue(
-      '<p>Hi <action-text-attachment sgid="alice" content-type="application/vnd.test.mention" content="&lt;span&gt;&lt;img src=&quot;/example.png&quot;&gt;Alice&lt;/span&gt;"></action-text-attachment> there</p>'
+      '<p>Hello <action-text-attachment sgid="alice" content-type="application/vnd.test.mention" content="&lt;span&gt;&lt;img src=&quot;/example.png&quot; alt=&quot;&quot;&gt;Alice&lt;/span&gt;"></action-text-attachment> there</p>'
     )
     await editor.flush()
+    await editor.placeCaretInside("Hello ", 6)
 
-    const avatar = editor.content.locator("action-text-attachment[content-type='application/vnd.test.mention'] img")
-    await expect(avatar).toHaveAttribute("alt", "")
+    for (const key of [ "ArrowRight", "ArrowLeft" ]) {
+      await editor.send(key)
 
-    // Home and End behave differently across browsers on a Mac.
-    const paragraph = editor.content.locator("p")
-    const paragraphBox = await paragraph.boundingBox()
-    const clickAtEnd = () => paragraph.click({ position: { x: paragraphBox.width - 2, y: paragraphBox.height / 2 } })
-    const clickAtStart = () => paragraph.click({ position: { x: 2, y: paragraphBox.height / 2 } })
-    const step = async (key) => {
-      await page.keyboard.press(key)
-      await editor.flush()
+      const selectedText = await page.evaluate(() => getSelection().toString())
+      expect(selectedText).toBe("Alice")
+
+      await editor.send(key)
+      expect(await page.evaluate(() => getSelection().isCollapsed)).toBe(true)
     }
 
-    await clickAtEnd()
-    await editor.flush()
-    await expect(avatar).toHaveAttribute("alt", "")
-
-    for (let i = 0; i < " there".length - 1; i++) await step("ArrowLeft")
-    await expect(avatar).toHaveAttribute("alt", "Alice")
-    expect(await avatar.evaluate(image => image.closest('[aria-hidden="true"]') === null)).toBe(true)
-
-    await clickAtEnd()
-    await editor.flush()
-    await expect(avatar).toHaveAttribute("alt", "")
-
-    await clickAtStart()
-    await step("ArrowRight")
-    await expect(avatar).toHaveAttribute("alt", "")
-    await step("ArrowRight")
-    await expect(avatar).toHaveAttribute("alt", "Alice")
-    expect(await avatar.evaluate(image => image.closest('[aria-hidden="true"]') === null)).toBe(true)
+    await editor.send("ArrowRight", "ArrowRight", "right")
+    await editor.placeCaretInside("Hello ", 6)
+    await editor.send("left")
+    expect(await editor.plainTextValue()).toContain("Hello leftAliceright there")
   })
 
   test("restores the original avatar description when the caret leaves a mention", async ({ page, editor }) => {

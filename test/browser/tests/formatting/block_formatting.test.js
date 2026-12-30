@@ -378,6 +378,42 @@ test.describe("Block formatting", () => {
     )
   })
 
+  test("quote only the selected items of a list", async ({ page, editor }) => {
+    await editor.setValue("<p>Intro:</p><ul><li>one</li><li>two</li><li>three</li></ul><p>After</p>")
+    await selectAcross(editor, "Intro:", "two")
+
+    await page.getByRole("button", { name: "Quote" }).click()
+
+    await assertEditorHtml(
+      editor,
+      '<blockquote><p>Intro:</p><ul><li value="1">one</li><li value="2">two</li></ul></blockquote><ul><li value="1">three</li></ul><p>After</p>',
+    )
+  })
+
+  test("quote the middle items of a numbered list", async ({ page, editor }) => {
+    await editor.setValue("<ol><li>one</li><li>two</li><li>three</li></ol>")
+    await editor.select("two")
+
+    await page.getByRole("button", { name: "Quote" }).click()
+
+    await assertEditorHtml(
+      editor,
+      '<ol><li value="1">one</li></ol><blockquote><ol start="2"><li value="2">two</li></ol></blockquote><ol start="3"><li value="3">three</li></ol>',
+    )
+  })
+
+  test("quoting an item after a nested list keeps its number", async ({ page, editor }) => {
+    await editor.setValue("<ol><li>First</li><li><ol><li>Nested</li></ol></li><li>Second</li></ol>")
+    await editor.select("Second")
+
+    await page.getByRole("button", { name: "Quote" }).click()
+
+    await assertEditorHtml(
+      editor,
+      '<ol><li value="1">First<ol><li value="1">Nested</li></ol></li></ol><blockquote><ol start="2"><li value="2">Second</li></ol></blockquote>',
+    )
+  })
+
   test("bullet list only the selected line from soft line breaks", async ({
     page,
     editor,
@@ -747,20 +783,20 @@ test.describe("Blockquote selection matrix", () => {
 
   const cases = [
     { name: "01. <p>|aaaa|<br><br>bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 0), focus: t(PLAIN_AAAA, 4), expected: "<blockquote><p>aaaa</p></blockquote><p><br>bbbb</p>" },
-    { name: "02. <p>|aaaa<br>|<br>bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 0), focus: p("p", 2),        expected: "<blockquote><p>aaaa<br></p></blockquote><p>bbbb</p>" },
-    { name: "03. <p>|aaaa<br><br>|bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 0), focus: t(PLAIN_BBBB, 0), expected: "<blockquote><p>aaaa<br></p></blockquote><p>bbbb</p>" },
+    { name: "02. <p>|aaaa<br>|<br>bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 0), focus: p("p", 2),        expected: "<blockquote><p>aaaa<br><br></p></blockquote><p>bbbb</p>" },
+    { name: "03. <p>|aaaa<br><br>|bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 0), focus: t(PLAIN_BBBB, 0), expected: "<blockquote><p>aaaa<br><br></p></blockquote><p>bbbb</p>" },
     { name: "04. <p>|aaaa<br><br>bbbb|</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 0), focus: t(PLAIN_BBBB, 4), expected: "<blockquote><p>aaaa<br><br>bbbb</p></blockquote>" },
     { name: "05. <p>aaaa|<br>|<br>bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 4), focus: p("p", 2),        expected: "<p>aaaa</p><blockquote><p><br></p></blockquote><p>bbbb</p>" },
     { name: "06. <p>aaaa|<br><br>|bbbb</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 4), focus: t(PLAIN_BBBB, 0), expected: "<p>aaaa</p><blockquote><p><br></p></blockquote><p>bbbb</p>" },
     { name: "07. <p>aaaa|<br><br>bbbb|</p>",                     html: PLAIN, anchor: t(PLAIN_AAAA, 4), focus: t(PLAIN_BBBB, 4), expected: "<p>aaaa</p><blockquote><p><br>bbbb</p></blockquote>" },
     { name: "08. <p>aaaa<br>|<br>|bbbb</p>",                     html: PLAIN, anchor: p("p", 2),        focus: t(PLAIN_BBBB, 0), expected: "<p>aaaa</p><blockquote><p><br></p></blockquote><p>bbbb</p>" },
     { name: "09. <p>aaaa<br>|<br>bbbb|</p>",                     html: PLAIN, anchor: p("p", 2),        focus: t(PLAIN_BBBB, 4), expected: "<p>aaaa</p><blockquote><p><br>bbbb</p></blockquote>" },
-    { name: "10. <p>aaaa<br><br>|bbbb|</p>",                     html: PLAIN, anchor: t(PLAIN_BBBB, 0), focus: t(PLAIN_BBBB, 4), expected: "<p>aaaa<br></p><blockquote><p>bbbb</p></blockquote>" },
+    { name: "10. <p>aaaa<br><br>|bbbb|</p>",                     html: PLAIN, anchor: t(PLAIN_BBBB, 0), focus: t(PLAIN_BBBB, 4), expected: "<p>aaaa<br><br></p><blockquote><p>bbbb</p></blockquote>" },
 
     { name: "11. <p>|<a>aaaa</a>|<br><br><a>bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: p("p", 1),    expected: `<blockquote><p>${A}</p></blockquote><p><br>${B}</p>` },
-    { name: "12. <p>|<a>aaaa</a><br>|<br><a>bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: p("p", 2),    expected: `<blockquote><p>${A}<br></p></blockquote><p>${B}</p>` },
-    { name: "13. <p>|<a>aaaa</a><br><br>|<a>bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: p("p", 3),    expected: `<blockquote><p>${A}<br></p></blockquote><p>${B}</p>` },
-    { name: "14. <p>|<a>aaaa</a><br><br><a>|bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: t(A2, 0),     expected: `<blockquote><p>${A}<br></p></blockquote><p>${B}</p>` },
+    { name: "12. <p>|<a>aaaa</a><br>|<br><a>bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: p("p", 2),    expected: `<blockquote><p>${A}<br><br></p></blockquote><p>${B}</p>` },
+    { name: "13. <p>|<a>aaaa</a><br><br>|<a>bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: p("p", 3),    expected: `<blockquote><p>${A}<br><br></p></blockquote><p>${B}</p>` },
+    { name: "14. <p>|<a>aaaa</a><br><br><a>|bbbb</a></p>",       html: LINK,  anchor: p("p", 0),    focus: t(A2, 0),     expected: `<blockquote><p>${A}<br><br></p></blockquote><p>${B}</p>` },
     { name: "15. <p>|<a>aaaa</a><br><br><a>bbbb|</a></p>",       html: LINK,  anchor: p("p", 0),    focus: t(A2, 4),     expected: `<blockquote><p>${A}<br><br>${B}</p></blockquote>` },
     { name: "16. <p><a>aaaa|</a><br>|<br><a>bbbb</a></p>",       html: LINK,  anchor: t(A1, 4),     focus: p("p", 2),    expected: `<p>${A}</p><blockquote><p><br></p></blockquote><p>${B}</p>` },
     { name: "17. <p><a>aaaa|</a><br><br>|<a>bbbb</a></p>",       html: LINK,  anchor: t(A1, 4),     focus: p("p", 3),    expected: `<p>${A}</p><blockquote><p><br></p></blockquote><p>${B}</p>` },
@@ -791,3 +827,21 @@ test.describe("Blockquote selection matrix", () => {
     })
   }
 })
+
+async function selectAcross(editor, startText, endText) {
+  await editor.content.evaluate((el, { startText, endText }) => {
+    const textNodes = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    let node
+    while ((node = walker.nextNode())) textNodes.push(node)
+    const start = textNodes.find(textNode => textNode.nodeValue.includes(startText))
+    const end = textNodes.find(textNode => textNode.nodeValue.includes(endText))
+    const range = document.createRange()
+    range.setStart(start, start.nodeValue.indexOf(startText))
+    range.setEnd(end, end.nodeValue.indexOf(endText) + endText.length)
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }, { startText, endText })
+  await editor.flush()
+}

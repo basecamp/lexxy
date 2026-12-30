@@ -1,13 +1,14 @@
-import { $addUpdateTag, $createParagraphNode, $getRoot, $hasUpdateTag, $isElementNode, $isLineBreakNode, $isTextNode, $onUpdate, CAN_REDO_COMMAND, CAN_UNDO_COMMAND, CLEAR_HISTORY_COMMAND, COMMAND_PRIORITY_NORMAL, KEY_ENTER_COMMAND, PASTE_TAG, SKIP_DOM_SELECTION_TAG, TextNode } from "lexical"
+import { $addUpdateTag, $createParagraphNode, $getRoot, $getSelection, $hasUpdateTag, $isElementNode, $isLineBreakNode, $isRangeSelection, $isTextNode, $onUpdate, CAN_REDO_COMMAND, CAN_UNDO_COMMAND, CLEAR_HISTORY_COMMAND, COMMAND_PRIORITY_NORMAL, KEY_ENTER_COMMAND, PASTE_TAG, SKIP_DOM_SELECTION_TAG, TextNode } from "lexical"
 import { buildEditorFromExtensions } from "@lexical/extension"
 import { ListItemNode, ListNode, registerList } from "@lexical/list"
 import { AutoLinkNode, LinkNode } from "@lexical/link"
 import { registerPlainText } from "@lexical/plain-text"
 import { HeadingNode, QuoteNode, registerRichText } from "@lexical/rich-text"
-import { $generateHtmlFromNodes, $generateNodesFromDOM as $generateLexicalNodesFromDOM } from "@lexical/html"
+import { $generateDOMFromNodes, $generateNodesFromDOM as $generateLexicalNodesFromDOM } from "@lexical/html"
 import { filterDisallowedAttachmentNodes } from "../helpers/attachment_filter_helper"
 import { $filterDisallowedCode, $removeInlineCodeFormat, $replaceCodeNodeWithParagraphs } from "../helpers/code_filter_helper"
 import { $convertInlineImageDataURIs } from "../helpers/inline_image_uri_helper"
+import { $decodeCollapsibleSpaces } from "../helpers/collapsible_spaces_helper"
 import { CodeHighlightNode, CodeNode } from "@lexical/code"
 import { CODE, INLINE_CODE, TRANSFORMERS, registerMarkdownShortcuts } from "@lexical/markdown"
 import { HORIZONTAL_DIVIDER } from "../editor/markdown/horizontal_divider_transformer"
@@ -16,14 +17,16 @@ import { registerMarkdownLeadingTagHandler } from "../editor/markdown/leading_ta
 import theme from "../config/theme"
 import { HorizontalDividerNode } from "../nodes/horizontal_divider_node"
 import CaptionEditor from "../editor/attachments/caption_editor"
+import NodeControls from "../editor/node_controls"
 import { UploadRequests } from "../editor/attachments/upload_requests"
 import { CommandDispatcher } from "../editor/command_dispatcher"
 import Selection from "../editor/selection"
-import { createElement, dispatch, generateDomId, parseHtml, stripTrailingCodeBlockNewlines } from "../helpers/html_helper"
+import { createElement, dispatch, generateDomId, parseHtml, stripTrailingCodeBlockNewlines, trimLinkAddresses } from "../helpers/html_helper"
 import { isAttachmentSpacerTextNode, isEditorFocused } from "../helpers/lexical_helper"
 import { ListenerBin, registerEventListener } from "../helpers/listener_helper"
 import LexicalToolbar from "./toolbar"
 import HeadingDropdown from "./dropdown/heading"
+import AriaAttributes from "../editor/aria_attributes"
 import Configuration from "../editor/configuration"
 import Contents from "../editor/contents"
 import Clipboard from "../editor/clipboard"
@@ -32,6 +35,7 @@ import Extensions from "../editor/extensions"
 import { BrowserAdapter } from "../editor/adapters/browser_adapter"
 import { normalizeColorButtons } from "../helpers/format_helper"
 import { styleResolverRoot } from "../helpers/style_resolver_root"
+import { reportFailure } from "../helpers/error_helper"
 
 import { CustomActionTextAttachmentNode } from "../nodes/custom_action_text_attachment_node"
 import { exportCodeHighlightNodeDOM, exportTextNodeDOM } from "../helpers/text_node_export_helper"
@@ -44,8 +48,10 @@ import { RewritableHistoryExtension } from "../extensions/rewritable_history_ext
 import { AttachmentsExtension } from "../extensions/attachments_extension.js"
 import { FormatEscapeExtension } from "../extensions/format_escape_extension.js"
 import { LinkOpenerExtension } from "../extensions/link_opener_extension.js"
+import { LinkMergingExtension } from "../extensions/link_merging_extension.js"
 import { PreventLexicalTripleClickExtension } from "../extensions/prevent_lexical_triple_click_extension.js"
 import { CustomAttachmentDragAndDropExtension } from "../extensions/custom_attachment_drag_and_drop_extension.js"
+import { ClipboardImportExtension } from "../extensions/clipboard_import_extension.js"
 import { LineSeparatorsExtension } from "../extensions/line_separators_extension.js"
 import { nextFrame } from "../helpers/timing_helper.js"
 
@@ -58,6 +64,7 @@ export class LexicalEditorElement extends HTMLElement {
   static observedAttributes = [ "autocapitalize", "connected", "required" ]
 
   #initialValue = ""
+  #hasLiveEditor = false
   #previousInternalFormValue = null
 
   #initializeEventDispatched = false
@@ -67,8 +74,8 @@ export class LexicalEditorElement extends HTMLElement {
   #disposables = []
   #historyState = { undo: false, redo: false }
 
+  #ariaAttributes = new AriaAttributes(this)
   #validity = new Map()
-  #validationAttempted = false
   #validationTextArea = document.createElement("textarea")
   #uploadRequests
   #liveRegion
@@ -77,6 +84,7 @@ export class LexicalEditorElement extends HTMLElement {
     super()
     this.internals = this.attachInternals()
     this.internals.role = "presentation"
+    this.#upgradeValueProperty()
   }
 
   get uploadRequests() {
@@ -90,8 +98,9 @@ export class LexicalEditorElement extends HTMLElement {
     this.#disposables.push(this.extensions)
 
     this.editor = this.#createEditor()
+    this.#hasLiveEditor = true
     this.#disposables.push(this.editor)
-    this.#disposables.push(this.#listeners)
+    this.#disposables.push(this.#ariaAttributes, this.#listeners)
 
     this.contents = new Contents(this)
     this.#disposables.push(this.contents)
@@ -135,6 +144,7 @@ export class LexicalEditorElement extends HTMLElement {
 
     this.#clearCachedValues()
     this.#reset() // Prevent hangs with Safari when morphing
+    this.#hasLiveEditor = false
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
@@ -156,13 +166,12 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   requiredChangedCallback() {
-    if (this.editorContentElement) this.#synchronizeAriaAttribute("aria-required")
+    this.#ariaAttributes.refreshRequired()
     if (this.isConnected) this.#requestValidityRefresh()
   }
 
   formResetCallback() {
-    this.#validationAttempted = false
-    this.#synchronizeAriaAttribute("aria-invalid")
+    this.#ariaAttributes.resetValidation()
     this.value = this.#initialValue
     this.editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined)
   }
@@ -229,9 +238,11 @@ export class LexicalEditorElement extends HTMLElement {
       AttachmentsExtension,
       FormatEscapeExtension,
       LinkOpenerExtension,
+      LinkMergingExtension,
       PreventLexicalTripleClickExtension,
       CustomAttachmentDragAndDropExtension,
-      LineSeparatorsExtension
+      LineSeparatorsExtension,
+      ClipboardImportExtension
     ]
   }
 
@@ -278,7 +289,9 @@ export class LexicalEditorElement extends HTMLElement {
 
   $generateNodesFromDOM(doc, { editor = this.editor } = {}) {
     stripTrailingCodeBlockNewlines(doc)
+    trimLinkAddresses(doc)
     let nodes = $generateLexicalNodesFromDOM(editor, doc)
+    $decodeCollapsibleSpaces(nodes)
     if ($hasUpdateTag(PASTE_TAG)) nodes = $convertInlineImageDataURIs(nodes, this)
     return $filterDisallowedCode(filterDisallowedAttachmentNodes(nodes, this), this)
   }
@@ -391,11 +404,24 @@ export class LexicalEditorElement extends HTMLElement {
     return !!this.editor && isEditorFocused(this.editor)
   }
 
+  // Until the editor connects, and after it disconnects, there's no live editor to
+  // read or write. The value is kept to load on connect, as #loadInitialValue does
+  // with the one saved on disconnect, so frameworks can set it before inserting
+  // the element, the way they do with built-in form controls.
   get value() {
+    if (!this.#hasLiveEditor) return this.valueBeforeDisconnect ?? this.getAttribute("value") ?? ""
+
     return this.cachedValue ??= this.#readSanitizedEditorValue()
   }
 
   set value(html) {
+    if (!this.#hasLiveEditor) {
+      // A nullish value clears the editor, as it does when connected, rather than
+      // falling back to the value attribute.
+      this.valueBeforeDisconnect = html ?? ""
+      return
+    }
+
     const editorHasFocus = this.#isContentFocused
 
     this.editor.update(() => {
@@ -423,7 +449,7 @@ export class LexicalEditorElement extends HTMLElement {
 
   #readSanitizedEditorValue() {
     return this.editor?.read(() => {
-      return withoutEmptyParagraph(this.sanitizer.sanitize(withoutLexicalExportArtifacts($generateHtmlFromNodes(this.editor, null))))
+      return withoutEmptyParagraph(this.sanitizer.sanitize($generateHtmlWithoutExportArtifacts(this.editor)))
     }) ?? null
   }
 
@@ -463,7 +489,6 @@ export class LexicalEditorElement extends HTMLElement {
     this.#registerFileAcceptFilter()
     this.#attachDebugHooks()
     this.#attachToolbar()
-    this.#observeAriaAttributes()
 
     this.#setInternalFormValue(this.value, { suppressEvent: true })
     this.#synchronizeWithChanges()
@@ -480,8 +505,9 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   #createEditor() {
-    this.#removeCachedEditorContentElement()
+    const cachedContentElement = this.#removeCachedEditorContentElement()
     this.editorContentElement ||= this.#createEditorContentElement()
+    this.#ariaAttributes.connect(this.editorContentElement, { cachedContentElement })
     this.appendChild(this.editorContentElement)
 
     const editor = buildEditorFromExtensions({
@@ -489,6 +515,9 @@ export class LexicalEditorElement extends HTMLElement {
       namespace: "Lexxy",
       theme: theme,
       nodes: this.#lexicalNodes,
+      // Lexical only recovers from a failed update when its handler doesn't throw, as the default does.
+      // Without that, typing still shows but is never saved. An extension's own onError replaces this.
+      onError: reportFailure,
       html: {
         export: new Map([ [ TextNode, exportTextNodeDOM ], [ CodeHighlightNode, exportCodeHighlightNodeDOM ] ])
       },
@@ -534,7 +563,9 @@ export class LexicalEditorElement extends HTMLElement {
   // A restored Turbo snapshot carries the content element the cached page had built,
   // with its stale content and state. Start from a fresh one instead.
   #removeCachedEditorContentElement() {
-    this.querySelector(":scope > .lexxy-editor__content")?.remove()
+    const cachedContentElement = this.querySelector(":scope > .lexxy-editor__content")
+    cachedContentElement?.remove()
+    return cachedContentElement
   }
 
   #createEditorContentElement() {
@@ -543,14 +574,8 @@ export class LexicalEditorElement extends HTMLElement {
       classList: "lexxy-editor__content",
       contenteditable: true,
       role: "textbox",
-      "aria-multiline": this.supportsMultiLine,
-      "aria-required": this.required,
-      "aria-invalid": false,
-      "aria-label": this.#labelText,
       placeholder: this.getAttribute("placeholder")
     })
-
-    this.#ariaAttributes.forEach(attribute => editorContentElement.setAttribute(attribute.name, attribute.value))
 
     this.#transferAttributeToContentEditable(editorContentElement, "autocapitalize")
     this.#transferAttributeToContentEditable(editorContentElement, "tabindex", { defaultValue: 0, removeSource: true })
@@ -568,54 +593,6 @@ export class LexicalEditorElement extends HTMLElement {
     }
 
     if (removeSource) this.removeAttribute(qualifiedName)
-  }
-
-  get #labelText() {
-    return Array.from(this.internals.labels).map(label => label.textContent).join(" ")
-  }
-
-  get #ariaAttributes() {
-    return Array.from(this.attributes).filter(attribute => attribute.name.startsWith("aria-"))
-  }
-
-  #observeAriaAttributes() {
-    const observer = new MutationObserver(mutations => {
-      for (const { attributeName } of mutations) {
-        if (attributeName.startsWith("aria-")) {
-          this.#synchronizeAriaAttribute(attributeName)
-        } else if (attributeName === "single-line") {
-          this.#synchronizeAriaAttribute("aria-multiline")
-        }
-      }
-    })
-    observer.observe(this, { attributes: true })
-
-    this.#listeners.track(
-      () => observer.disconnect(),
-      registerEventListener(this, "invalid", () => {
-        this.#validationAttempted = true
-        this.#synchronizeAriaAttribute("aria-invalid")
-      })
-    )
-  }
-
-  #synchronizeAriaAttribute(name) {
-    const value = this.getAttribute(name) ?? this.#defaultAriaValue(name)
-    if (value === null) {
-      this.editorContentElement.removeAttribute(name)
-    } else if (this.editorContentElement.getAttribute(name) !== String(value)) {
-      this.editorContentElement.setAttribute(name, value)
-    }
-  }
-
-  #defaultAriaValue(name) {
-    switch (name) {
-      case "aria-label": return this.#labelText
-      case "aria-required": return this.required
-      case "aria-multiline": return this.supportsMultiLine
-      case "aria-invalid": return this.#validationAttempted && !this.validity.valid
-      default: return null
-    }
   }
 
   #setInternalFormValue(html, { suppressEvent = false } = {}) {
@@ -641,6 +618,7 @@ export class LexicalEditorElement extends HTMLElement {
       .clear()
       .selectEnd()
       .insertNodes(this.#parseHtmlIntoLexicalNodes(html, { editor }))
+    $adoptFormatOfCaret()
   }
 
   #synchronizeWithChanges() {
@@ -666,9 +644,7 @@ export class LexicalEditorElement extends HTMLElement {
     this.#refreshInternalValidity()
     const { validity, message } = this.#calculateValidity()
     this.internals.setValidity(validity, message, this.editorContentElement ?? undefined)
-    if (this.editorContentElement) {
-      this.#synchronizeAriaAttribute("aria-invalid")
-    }
+    this.#ariaAttributes.refreshValidity()
   }
 
   #refreshInternalValidity() {
@@ -715,6 +691,7 @@ export class LexicalEditorElement extends HTMLElement {
         registerRichText(this.editor),
         registerList(this.editor)
       )
+      this.#registerNodeControls()
       if (this.supportsTables) this.#registerTableComponents()
       if (this.supportsCodeBlocks) this.#registerCodeLanguagePicker()
       if (this.supportsAttachments) {
@@ -758,6 +735,12 @@ export class LexicalEditorElement extends HTMLElement {
     return this.editor.registerNodeTransform(TextNode, $removeInlineCodeFormat)
   }
 
+  #registerNodeControls() {
+    this.querySelectorAll(":scope > lexxy-attachment-toolbar[data-custom-controls]").forEach(toolbar => toolbar.remove())
+    this.nodeControls = new NodeControls(this, this.extensions.nodeControls)
+    this.#disposables.push(this.nodeControls)
+  }
+
   #registerTableComponents() {
     let tableTools = this.querySelector("lexxy-table-tools")
     tableTools ??= createElement("lexxy-table-tools")
@@ -773,7 +756,7 @@ export class LexicalEditorElement extends HTMLElement {
   }
 
   #registerAttachmentToolbar() {
-    let attachmentToolbar = this.querySelector("lexxy-attachment-toolbar")
+    let attachmentToolbar = this.querySelector(":scope > lexxy-attachment-toolbar:not([data-custom-controls])")
     attachmentToolbar ??= createElement("lexxy-attachment-toolbar")
     this.append(attachmentToolbar)
     this.#disposables.push(attachmentToolbar)
@@ -993,7 +976,7 @@ export class LexicalEditorElement extends HTMLElement {
 
   #reset() {
     this.#dispose()
-    this.#resetValidity()
+    this.#validity.clear()
     this.#uploadRequests?.clear()
     this.editorContentElement?.remove()
     this.editorContentElement = null
@@ -1009,15 +992,20 @@ export class LexicalEditorElement extends HTMLElement {
     }
   }
 
+  // A value assigned before the element was upgraded is a plain property that
+  // hides the accessor. Move it to the accessor so it loads on connect.
+  #upgradeValueProperty() {
+    if (Object.hasOwn(this, "value")) {
+      const value = this.value
+      delete this.value
+      this.value = value
+    }
+  }
+
   #reconnect() {
     this.disconnectedCallback()
     this.valueBeforeDisconnect = null
     this.connectedCallback()
-  }
-
-  #resetValidity() {
-    this.#validity = new Map()
-    this.#validationAttempted = false
   }
 }
 
@@ -1050,23 +1038,30 @@ function $getReadableTextContent(node) {
   return node.getTextContent()
 }
 
-// Lexical's HTML export (as of 0.52) writes two things Lexxy has never stored:
-// a marked terminator <br> after a block's trailing line break, mirroring the one
-// the reconciler adds to the live DOM, and block indentation as
-// data-lexical-indent, which Lexxy's content styles don't render. Drop both so
-// the value keeps the format it has always had.
+// Lexical's HTML export (as of 0.52) writes two things Lexxy doesn't store as
+// they are: a marked terminator <br> after a block's trailing line break,
+// mirroring the one the reconciler adds to the live DOM, and block indentation as
+// data-lexical-indent, which Lexxy's content styles don't render.
 //
-// List items are the exception: they keep the terminator as a plain <br>, the
-// way Trix stores them. A <br> that ends a block renders nothing and is dropped
-// on import, so without it a Shift+Enter at the end of an item would vanish from
-// the rendered content and from the editor on reload.
-const LEXICAL_EXPORT_ARTIFACTS = / data-lexical-indent="\d+"|<br data-lexical-managed-linebreak="true">/g
-const LIST_ITEM_MANAGED_LINE_BREAK = /<br data-lexical-managed-linebreak="true"><\/li>/g
+// The terminator stays, as a plain <br>, the way Trix stores it. A <br> that ends
+// a block renders nothing and is dropped on import, so without it a Shift+Enter
+// at the end of a line would vanish from the rendered content, and each save and
+// reload would drop one more trailing line break. The indentation is removed.
+//
+// Both are changed on the exported elements rather than in the HTML string,
+// where text that reads the same would change too.
+function $generateHtmlWithoutExportArtifacts(editor) {
+  const container = $generateDOMFromNodes(document.createElement("div"), null, editor)
 
-function withoutLexicalExportArtifacts(html) {
-  return html
-    .replace(LIST_ITEM_MANAGED_LINE_BREAK, "<br></li>")
-    .replace(LEXICAL_EXPORT_ARTIFACTS, "")
+  for (const element of container.querySelectorAll("[data-lexical-indent]")) {
+    element.removeAttribute("data-lexical-indent")
+  }
+
+  for (const lineBreak of container.querySelectorAll("br[data-lexical-managed-linebreak]")) {
+    lineBreak.removeAttribute("data-lexical-managed-linebreak")
+  }
+
+  return container.innerHTML
 }
 
 // An empty editor still holds one paragraph, so there is somewhere to type and
@@ -1074,4 +1069,16 @@ function withoutLexicalExportArtifacts(html) {
 // empty editor's value is "", so a form submits nothing rather than <p><br></p>.
 function withoutEmptyParagraph(html) {
   return html === "<p><br></p>" ? "" : html
+}
+
+// Inserting the value leaves the caret at its end without the format of the text there. Since
+// Lexical 0.53 a click that leaves the caret in place keeps that format, so a click past the end of
+// a value that ends in bold text would show bold off and type plain text.
+function $adoptFormatOfCaret() {
+  const selection = $getSelection()
+  if (!$isRangeSelection(selection) || !selection.isCollapsed() || selection.anchor.type !== "text") return
+
+  const node = selection.anchor.getNode()
+  if (selection.format !== node.getFormat()) selection.setFormat(node.getFormat())
+  if (selection.style !== node.getStyle()) selection.setStyle(node.getStyle())
 }

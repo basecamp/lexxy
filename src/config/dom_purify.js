@@ -118,28 +118,34 @@ const EXTENSION_STYLE_POLICY = "LEXXY_EXTENSION_STYLE_POLICY"
 
 function styleFilterHook(_currentNode, hookEvent, config) {
   if (hookEvent.attrName === "style" && hookEvent.attrValue) {
-    // Line breaks become spaces before parsing: Lexical runs a string across one
-    // and the browser doesn't, and the values serialized back must read the same
-    // to both. See config/style_policy.
-    const styles = { ...getStyleObjectFromCSS(hookEvent.attrValue.replace(/[\n\r\f]/g, " ")) }
-    const extensionStylePolicy = config?.[EXTENSION_STYLE_POLICY]
-    const sanitizedStyles = { }
+    const sanitizedStyle = sanitizeStyle(hookEvent.attrValue, config)
 
-    for (const property in styles) {
-      if (DEFAULT_ALLOWED_STYLE_PROPERTIES.includes(property)) {
-        if (isSafeBuiltInStyleValue(styles[property])) sanitizedStyles[property] = styles[property]
-      } else {
-        const value = allowedStyleValue(extensionStylePolicy, property.toLowerCase(), styles[property])
-        if (value !== null) sanitizedStyles[property.toLowerCase()] = value
-      }
-    }
-
-    if (Object.keys(sanitizedStyles).length) {
-      hookEvent.attrValue = getCSSFromStyleObject(sanitizedStyles)
+    if (sanitizedStyle) {
+      hookEvent.attrValue = sanitizedStyle
     } else {
       hookEvent.keepAttr = false
     }
   }
+}
+
+export function sanitizeStyle(css, config) {
+  // Line breaks become spaces before parsing: Lexical runs a string across one
+  // and the browser doesn't, and the values serialized back must read the same
+  // to both. See config/style_policy.
+  const styles = { ...getStyleObjectFromCSS(css.replace(/[\n\r\f]/g, " ")) }
+  const extensionStylePolicy = config?.[EXTENSION_STYLE_POLICY]
+  const sanitizedStyles = { }
+
+  for (const property in styles) {
+    if (DEFAULT_ALLOWED_STYLE_PROPERTIES.includes(property)) {
+      if (isSafeBuiltInStyleValue(styles[property])) sanitizedStyles[property] = styles[property]
+    } else {
+      const value = allowedStyleValue(extensionStylePolicy, property.toLowerCase(), styles[property])
+      if (value !== null) sanitizedStyles[property.toLowerCase()] = value
+    }
+  }
+
+  return getCSSFromStyleObject(sanitizedStyles)
 }
 
 DOMPurify.addHook("uponSanitizeAttribute", styleFilterHook)
@@ -246,6 +252,24 @@ export function buildConfig(allowedElements = null, allowedStyles = []) {
   config.TRUSTED_TYPES_POLICY = trustedTypesPolicy()
 
   return config
+}
+
+export function buildAttachmentContentConfig(config) {
+  return { ...config, SAFE_FOR_XML: true }
+}
+
+export function withAttributeOptions(config, { allowDataAttributes, allowedAttributes = [] } = {}) {
+  const result = { ...config }
+
+  if (allowDataAttributes !== undefined) result.ALLOW_DATA_ATTR = allowDataAttributes
+
+  if (config.ALLOWED_ATTR) {
+    result.ALLOWED_ATTR = [ ...config.ALLOWED_ATTR, ...allowedAttributes ]
+  } else {
+    result.ADD_ATTR = allowedAttributes
+  }
+
+  return result
 }
 
 function allowlistFor(allowedElements) {

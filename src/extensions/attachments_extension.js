@@ -6,8 +6,8 @@ import { $isActionTextAttachmentNode, ActionTextAttachmentNode } from "../nodes/
 import { ActionTextAttachmentUploadNode } from "../nodes/action_text_attachment_upload_node.js"
 import { $isProvisionalParagraphNode } from "../nodes/provisional_paragraph_node"
 import { AttachmentDragAndDrop } from "../editor/attachments/drag_and_drop"
-import { AttachmentFakeSelection } from "../editor/attachments/fake_selection"
 import { AttachmentKeyboardMove } from "../editor/attachments/keyboard_move"
+import { AttachmentNativeSelection } from "../editor/attachments/native_selection"
 import { CustomAttachmentLabels } from "../editor/attachments/custom_attachment_labels"
 import { $isAtNodeEdge, $singleSelectedNode } from "../helpers/lexical_helper"
 
@@ -38,7 +38,7 @@ export class AttachmentsExtension extends LexxyExtension {
       register: (editor) => {
         const dragAndDrop = new AttachmentDragAndDrop(editor)
         const keyboardMove = new AttachmentKeyboardMove(editor)
-        const fakeSelection = new AttachmentFakeSelection(editor)
+        const nativeSelection = new AttachmentNativeSelection(editor)
         const customAttachmentLabels = new CustomAttachmentLabels(editor)
 
         return mergeRegister(
@@ -48,7 +48,7 @@ export class AttachmentsExtension extends LexxyExtension {
           editor.registerMutationListener(ActionTextAttachmentUploadNode, this.#handleUploadMutations.bind(this)),
           () => dragAndDrop.destroy(),
           () => keyboardMove.destroy(),
-          () => fakeSelection.destroy(),
+          () => nativeSelection.destroy(),
           () => customAttachmentLabels.destroy()
         )
       }
@@ -115,20 +115,25 @@ function $collapseIntoGallery(backwards) {
 
 function $collapseAroundEmptyParagraph(anchor) {
   const anchorNode = anchor.getNode()
-  if (!anchorNode) return false
 
-  const isWithinEmptyParagraph = $isParagraphNode(anchorNode) && anchorNode.isEmpty()
-  const previousSibling = anchorNode.getPreviousSibling()
-  const topGallery = $findOrCreateGalleryForImage(previousSibling)
-  const selectionIndex = topGallery?.getChildrenSize()
+  if ($isEmptyParagraphBetweenImages(anchorNode)) {
+    const topGallery = $findOrCreateGalleryForImage(anchorNode.getPreviousSibling())
+    const selectionIndex = topGallery.getChildrenSize()
 
-  if (isWithinEmptyParagraph && topGallery?.collapseWith(anchorNode.getNextSibling())) {
+    topGallery.collapseWith(anchorNode.getNextSibling())
     topGallery.select(selectionIndex, selectionIndex)
     anchorNode.remove()
     return true
   } else {
     return false
   }
+}
+
+function $isEmptyParagraphBetweenImages(node) {
+  return $isParagraphNode(node)
+    && node.isEmpty()
+    && ImageGalleryNode.canCollapseWith(node.getPreviousSibling())
+    && ImageGalleryNode.canCollapseWith(node.getNextSibling())
 }
 
 function $collapseAtGalleryEdge(anchor, backwards) {
