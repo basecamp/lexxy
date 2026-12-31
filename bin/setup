@@ -37,6 +37,13 @@ if ! command -v zizmor &> /dev/null; then
   fi
 fi
 
+echo "== Installing gitleaks =="
+if ! command -v mise &> /dev/null; then
+  echo "Error: install mise, which installs the gitleaks that mise.toml pins — see https://mise.jdx.dev" >&2
+  exit 1
+fi
+mise install gitleaks
+
 echo "== Installing Ruby dependencies =="
 bundle install
 

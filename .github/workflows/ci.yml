@@ -61,6 +61,27 @@ jobs:
         with:
           advanced-security: false
 
+  secrets:
+    name: Gitleaks audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: gitleaks
+
+      - name: Scan git history for secrets
+        run: gitleaks git --no-banner --redact --verbose --log-opts='--diff-merges=first-parent HEAD'
+
   js-unit-tests:
     name: JS unit tests
     runs-on: ubuntu-latest
