@@ -11,6 +11,23 @@ test.describe("Paste — Markdown", () => {
     await assertEditorHtml(editor, "<p>Hello <strong>there</strong></p>")
   })
 
+  test("preserves checked and unchecked tasks in a pasted Markdown list", async ({
+    page,
+    editor,
+  }) => {
+    await page.goto("/")
+    await editor.waitForConnected()
+
+    await editor.paste("- [x] Book tickets\n- [ ] Pack\n  - [x] **Passport**\n- Other")
+
+    await assertEditorHtml(
+      editor,
+      '<ul><li value="1">[x] Book tickets</li><li value="2">[ ] Pack' +
+        '<ul><li value="1">[x] <strong>Passport</strong></li></ul></li>' +
+        '<li value="3">Other</li></ul>',
+    )
+  })
+
   test("don't convert markdown when pasting into code block", async ({
     page,
     editor,

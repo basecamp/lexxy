@@ -8,8 +8,6 @@ export function parsePastedMarkdown(text) {
 // marked's stock defaults — gfm stays on and tables still parse — and is
 // isolated from the global `marked` singleton, so a host bundle sharing the
 // deduped module can't leak `marked.use(...)` customizations into pasting.
-// The additions are breaks: true, matching the render pass Clipboard always
-// used, the `html` renderer, and the dropped `code` tokenizer.
 //
 // Markdown reads any line indented by a tab or four spaces as a code block. Pasted
 // plain text is full of incidental indentation — outlines, notes, logs — and nobody
@@ -86,7 +84,11 @@ function closingTagEnd(src, name, from) {
 
 const pasteMarked = new Marked({
   breaks: true,
-  renderer: { html: renderPastedHtmlToken }
+  renderer: {
+    html: renderPastedHtmlToken,
+    // Lexical drops the checkbox inputs marked emits for tasks. Keep their state as editable text.
+    checkbox: ({ checked }) => checked ? "[x]" : "[ ]"
+  }
 }).use({
   extensions: [ inlineDiscardedElement ],
   tokenizer: { code: () => undefined },
