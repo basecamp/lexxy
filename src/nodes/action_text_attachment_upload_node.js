@@ -70,8 +70,8 @@ export class ActionTextAttachmentUploadNode extends ActionTextAttachmentNode {
       image.alt = this.altText
     }
 
-    if (prevNode.progress !== this.progress) {
-      const progress = dom.querySelector("progress")
+    const progress = dom.querySelector("progress")
+    if (progress && prevNode.progress !== this.progress) {
       progress.value = this.progress ?? 0
     }
 
