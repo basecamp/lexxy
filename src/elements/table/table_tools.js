@@ -212,7 +212,7 @@ export class TableTools extends HTMLElement {
   }
 
   #handleEscapeKey() {
-    const cell = this.tableController.currentCell
+    const cell = this.tableController?.currentCell
     if (!cell) return
 
     this.editor.update(() => {
@@ -225,6 +225,10 @@ export class TableTools extends HTMLElement {
 
   async #handleCommandButtonHover(focusedButton) {
     await nextFrame()
+
+    // The editor can be removed while the frame is pending; dispose() then
+    // clears tableController before this continuation runs.
+    if (!this.tableController) return
 
     this.#clearCellStyles()
 
@@ -242,6 +246,8 @@ export class TableTools extends HTMLElement {
       childType: activeElement.dataset.childType,
       direction: activeElement.dataset.direction
     }
+
+    if (!this.tableController) return
 
     let cellsToHighlight = null
 
@@ -344,7 +350,7 @@ export class TableTools extends HTMLElement {
   }
 
   #setTableCellFocus() {
-    const cell = this.tableController.currentCell
+    const cell = this.tableController?.currentCell
     if (!cell) return
 
     const cellElement = this.editor.getElementByKey(cell.getKey())
