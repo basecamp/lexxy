@@ -137,6 +137,8 @@ The gem and the npm package are published separately, at the same version. From 
    rake release
    ```
 
+   `rake build` (and therefore `rake release`) installs JavaScript dependencies from `yarn.lock` before bundling them into the gem, and fails if any package bundled into `lexxy.js` doesn't match the version locked in `yarn.lock`.
+
 4. Publish the npm package. Press Enter at the `New version` prompt to keep the version you committed; a different version makes Yarn create its own commit and tag:
 
    ```bash
