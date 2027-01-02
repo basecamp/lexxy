@@ -12,6 +12,7 @@ import { CustomAttachmentLabels } from "../editor/attachments/custom_attachment_
 import { $isAtNodeEdge, $singleSelectedNode } from "../helpers/lexical_helper"
 
 import LexxyExtension from "./lexxy_extension"
+import { REWRITE_HISTORY_COMMAND } from "./rewritable_history_extension"
 
 const ATTACHMENT_ATTRIBUTES = [ "alt", "caption", "content", "content-type", "data-direct-upload-id",
   "data-sgid", "filename", "filesize", "height", "href", "presentation", "previewable", "sgid", "url", "width" ]
@@ -57,13 +58,23 @@ export class AttachmentsExtension extends LexxyExtension {
 
   #handleUploadMutations(mutations) {
     const previousUploadsCount = this.#uploadsCount
+    let progressResets
+
     for (const [ key, mutation ] of mutations) {
       if (mutation === "created") {
         this.#uploadsCount++
       } else if (mutation === "destroyed") {
         this.#uploadsCount--
-        this.editorElement.uploadRequests.abort(key)
+        if (this.editorElement.uploadRequests.abort(key)) {
+          progressResets ??= {}
+          progressResets[key] = { patch: { progress: null } }
+        }
       }
+    }
+
+    // Let restored uploads start again, copying each affected history entry only once.
+    if (progressResets) {
+      this.editorElement.editor.dispatchCommand(REWRITE_HISTORY_COMMAND, progressResets)
     }
 
     if (this.#uploadsCount !== previousUploadsCount) {
